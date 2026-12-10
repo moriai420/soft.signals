@@ -807,5 +807,612 @@
 })();
 </script>
 
+
+<script>
+(() => {
+  const btn = document.getElementById("dyPromptBtn");
+  const textarea = document.getElementById("diaryInput");
+  const countEl = document.getElementById("dyCount");
+  if (!btn || !textarea) return;
+
+  // Evita di duplicare se il tuo script ha già agganciato un listener dedicato
+  if (btn.dataset.promptBound === "1") return;
+  btn.dataset.promptBound = "1";
+
+  const prompts = [
+    "Qual è la cosa più carina o strana successa oggi?",
+    "Una cosa che voglio ricordare di questa settimana:",
+    "Come mi sento davvero in questo momento e perché?",
+    "Un piccolo pensiero casuale che mi gira in testa adesso:",
+    "Una cosa per cui sono grata oggi:"
+  ];
+
+  btn.addEventListener("click", () => {
+    const pick = prompts[Math.floor(Math.random() * prompts.length)];
+    const current = textarea.value;
+    textarea.value = current ? `${current}\n${pick} ` : `${pick} `;
+    textarea.focus();
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+
+    if (countEl) {
+      const words = textarea.value.trim() ? textarea.value.trim().split(/\s+/).length : 0;
+      countEl.textContent = `${words} ${words === 1 ? "parola" : "parole"}`;
+    }
+  });
+})();
+</script>
+
+
+
+<script>
+(() => {
+  const TODO_KEY = "soft_signal_todos_v1";
+  const SITES_KEY = "soft_signal_sites_v1";
+
+  function readList(key) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeList(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // --- TODO ---
+  const todoPlusBtn = document.getElementById("todoPlusBtn");
+  const todoAddPanel = document.getElementById("todoAddPanel");
+  const todoInput = document.getElementById("todoInput");
+  const todoNote = document.getElementById("todoNote");
+  const todoDate = document.getElementById("todoDate");
+  const todoTime = document.getElementById("todoTime");
+  const todoAddBtn = document.getElementById("todoAddBtn");
+  const todoMsg = document.getElementById("todoMsg");
+  const todoList = document.getElementById("todoList");
+  const todoStats = document.getElementById("todoStats");
+  const todoClearDoneBtn = document.getElementById("todoClearDoneBtn");
+  const todoExportBtn = document.getElementById("todoExportBtn");
+
+  let todos = readList(TODO_KEY);
+
+  function renderTodos() {
+    if (!todoList) return;
+    const doneCount = todos.filter((t) => t.done).length;
+    if (todoStats) todoStats.textContent = `${doneCount}/${todos.length} fatte`;
+
+    todoList.innerHTML = "";
+    if (!todos.length) {
+      const empty = document.createElement("p");
+      empty.className = "helper-text";
+      empty.textContent = "nessuna attività ancora: premi + per aggiungerne una.";
+      todoList.appendChild(empty);
+      return;
+    }
+
+    todos.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = `todo-item${item.done ? " done" : ""}`;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = Boolean(item.done);
+      cb.addEventListener("change", () => {
+        todos[idx].done = cb.checked;
+        writeList(TODO_KEY, todos);
+        renderTodos();
+      });
+
+      const main = document.createElement("div");
+      main.className = "todo-main";
+
+      const title = document.createElement("div");
+      title.className = "todo-title";
+      title.textContent = item.title;
+      main.appendChild(title);
+
+      if (item.note) {
+        const note = document.createElement("div");
+        note.className = "todo-note";
+        note.textContent = item.note;
+        main.appendChild(note);
+      }
+
+      if (item.date || item.time) {
+        const when = document.createElement("span");
+        when.className = "todo-when";
+        when.textContent = `📅 ${item.date || ""}${item.time ? ` · ${item.time}` : ""}`.trim();
+        main.appendChild(when);
+      }
+
+      const side = document.createElement("div");
+      side.className = "todo-side";
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-note-btn todo-icon-btn";
+      delBtn.textContent = "✕";
+      delBtn.addEventListener("click", () => {
+        todos.splice(idx, 1);
+        writeList(TODO_KEY, todos);
+        renderTodos();
+      });
+
+      side.appendChild(delBtn);
+      row.append(cb, main, side);
+      todoList.appendChild(row);
+    });
+  }
+
+  if (todoPlusBtn && todoAddPanel) {
+    todoPlusBtn.addEventListener("click", () => {
+      const open = todoAddPanel.hidden;
+      todoAddPanel.hidden = !open;
+      todoPlusBtn.classList.toggle("open", open);
+      todoPlusBtn.setAttribute("aria-expanded", String(open));
+      if (open) todoInput?.focus();
+    });
+  }
+
+  todoAddBtn?.addEventListener("click", () => {
+    const title = (todoInput?.value || "").trim();
+    if (!title) {
+      if (todoMsg) todoMsg.textContent = "scrivi cosa devi fare.";
+      return;
+    }
+    todos.unshift({
+      id: Date.now().toString(36),
+      title,
+      note: (todoNote?.value || "").trim(),
+      date: todoDate?.value || "",
+      time: todoTime?.value || "",
+      done: false
+    });
+    writeList(TODO_KEY, todos);
+    renderTodos();
+    if (todoInput) todoInput.value = "";
+    if (todoNote) todoNote.value = "";
+    if (todoDate) todoDate.value = "";
+    if (todoTime) todoTime.value = "";
+    if (todoMsg) todoMsg.textContent = "attività aggiunta ✓";
+  });
+
+  todoClearDoneBtn?.addEventListener("click", () => {
+    todos = todos.filter((t) => !t.done);
+    writeList(TODO_KEY, todos);
+    renderTodos();
+  });
+
+  todoExportBtn?.addEventListener("click", () => {
+    const withDate = todos.filter((t) => t.date);
+    if (!withDate.length) {
+      if (todoMsg) todoMsg.textContent = "aggiungi almeno una data alle attività per esportare.";
+      return;
+    }
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//SOFT.SIGNAL//TODO//IT"
+    ];
+    withDate.forEach((t, i) => {
+      const d = t.date.replace(/-/g, "");
+      const tm = t.time ? `${t.time.replace(":", "")}00` : "090000";
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${t.id || i}@soft.signal`,
+        `DTSTART:${d}T${tm}`,
+        `SUMMARY:${t.title.replace(/\r?\n/g, " ")}`,
+        ...(t.note ? [`DESCRIPTION:${t.note.replace(/\r?\n/g, "\\n")}`] : []),
+        "END:VEVENT"
+      );
+    });
+    lines.push("END:VCALENDAR");
+    const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "soft-signal-todo.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (todoMsg) todoMsg.textContent = "calendario .ics esportato ✓";
+  });
+
+  renderTodos();
+
+  // --- SITES ---
+  const sitePlusBtn = document.getElementById("sitePlusBtn");
+  const siteAddPanel = document.getElementById("siteAddPanel");
+  const siteNameInput = document.getElementById("siteNameInput");
+  const siteUrlInput = document.getElementById("siteUrlInput");
+  const siteIconInput = document.getElementById("siteIconInput");
+  const siteIconFileInput = document.getElementById("siteIconFileInput");
+  const siteAddBtn = document.getElementById("siteAddBtn");
+  const siteMsg = document.getElementById("siteMsg");
+  const sitesGrid = document.getElementById("sitesGrid");
+
+  let sites = readList(SITES_KEY);
+
+  function cleanSiteUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  }
+
+  function getFaviconUrl(url) {
+    try {
+      const host = new URL(url).hostname;
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+    } catch {
+      return "";
+    }
+  }
+
+  function renderSites() {
+    if (!sitesGrid) return;
+    sitesGrid.innerHTML = "";
+    if (!sites.length) {
+      const empty = document.createElement("p");
+      empty.className = "helper-text";
+      empty.textContent = "nessun sito salvato: premi + per aggiungerne uno.";
+      sitesGrid.appendChild(empty);
+      return;
+    }
+
+    sites.forEach((site, idx) => {
+      const card = document.createElement("div");
+      card.className = "site-card";
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "delete-note-btn site-del-btn";
+      del.textContent = "✕";
+      del.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sites.splice(idx, 1);
+        writeList(SITES_KEY, sites);
+        renderSites();
+      });
+
+      const link = document.createElement("a");
+      link.className = "site-link";
+      link.href = site.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+
+      const iconWrap = document.createElement("div");
+      iconWrap.className = "site-icon";
+
+      const customIcon = (site.icon || "").trim();
+      if (customIcon.startsWith("data:") || /^https?:\/\//i.test(customIcon)) {
+        const img = document.createElement("img");
+        img.src = customIcon;
+        img.alt = site.name;
+        iconWrap.appendChild(img);
+      } else if (customIcon) {
+        iconWrap.textContent = customIcon;
+      } else {
+        const fav = getFaviconUrl(site.url);
+        if (fav) {
+          const img = document.createElement("img");
+          img.src = fav;
+          img.alt = site.name;
+          img.onerror = () => {
+            img.remove();
+            iconWrap.textContent = "🌐";
+          };
+          iconWrap.appendChild(img);
+        } else {
+          iconWrap.textContent = "🌐";
+        }
+      }
+
+      const label = document.createElement("span");
+      label.className = "site-name";
+      label.textContent = site.name;
+
+      link.append(iconWrap, label);
+      card.append(link, del);
+      sitesGrid.appendChild(card);
+    });
+  }
+
+  if (sitePlusBtn && siteAddPanel) {
+    sitePlusBtn.addEventListener("click", () => {
+      const open = siteAddPanel.hidden;
+      siteAddPanel.hidden = !open;
+      sitePlusBtn.classList.toggle("open", open);
+      sitePlusBtn.setAttribute("aria-expanded", String(open));
+      if (open) siteNameInput?.focus();
+    });
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  siteAddBtn?.addEventListener("click", async () => {
+    const url = cleanSiteUrl(siteUrlInput?.value || "");
+    if (!url) {
+      if (siteMsg) siteMsg.textContent = "inserisci un link valido.";
+      return;
+    }
+    let name = (siteNameInput?.value || "").trim();
+    if (!name) {
+      try { name = new URL(url).hostname; } catch { name = url; }
+    }
+
+    let iconVal = (siteIconInput?.value || "").trim();
+    const file = siteIconFileInput?.files?.[0];
+    if (file) {
+      try {
+        iconVal = await readFileAsDataUrl(file);
+      } catch {}
+    }
+
+    sites.unshift({
+      id: Date.now().toString(36),
+      name,
+      url,
+      icon: iconVal
+    });
+    writeList(SITES_KEY, sites);
+    renderSites();
+
+    if (siteNameInput) siteNameInput.value = "";
+    if (siteUrlInput) siteUrlInput.value = "";
+    if (siteIconInput) siteIconInput.value = "";
+    if (siteIconFileInput) siteIconFileInput.value = "";
+    if (siteMsg) siteMsg.textContent = "sito salvato ✓";
+  });
+
+  renderSites();
+})();
+</script>
+
+<script>
+(() => {
+  const DIARY_KEY = "soft_signal_diary_entries_v1";
+  const saveBtn = document.getElementById("saveDiaryBtn");
+  const cancelBtn = document.getElementById("dyCancelBtn");
+  const titleEl = document.getElementById("diaryTitle");
+  const bodyEl = document.getElementById("diaryInput");
+  const moodEl = document.getElementById("diaryMood");
+  const entriesEl = document.getElementById("diaryEntries");
+  const countEl = document.getElementById("dyCount");
+  const todayEl = document.getElementById("dyToday");
+  const searchEl = document.getElementById("dySearch");
+  const favFilterBtn = document.getElementById("dyFavFilter");
+  const blurBtn = document.getElementById("dyBlurBtn");
+
+  if (!saveBtn || !bodyEl || !entriesEl) return;
+  if (saveBtn.dataset.diaryBound === "1") return;
+  saveBtn.dataset.diaryBound = "1";
+
+  let entries = [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DIARY_KEY) || "[]");
+    if (Array.isArray(parsed)) entries = parsed;
+  } catch {}
+
+  let editingId = null;
+  let onlyFavs = false;
+  let privacyBlur = false;
+
+  if (todayEl) {
+    todayEl.textContent = new Date().toLocaleDateString("it-IT", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short"
+    });
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(DIARY_KEY, JSON.stringify(entries));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function updateCount() {
+    if (!countEl) return;
+    const words = bodyEl.value.trim() ? bodyEl.value.trim().split(/\s+/).length : 0;
+    countEl.textContent = `${words} ${words === 1 ? "parola" : "parole"}`;
+  }
+
+  function resetForm() {
+    editingId = null;
+    if (titleEl) titleEl.value = "";
+    bodyEl.value = "";
+    saveBtn.textContent = "salva nota";
+    if (cancelBtn) cancelBtn.hidden = true;
+    updateCount();
+  }
+
+  function renderEntries() {
+    const query = (searchEl?.value || "").trim().toLowerCase();
+    const filtered = entries.filter((item) => {
+      if (onlyFavs && !item.fav) return false;
+      if (!query) return true;
+      return (
+        String(item.title || "").toLowerCase().includes(query) ||
+        String(item.text || "").toLowerCase().includes(query) ||
+        String(item.mood || "").toLowerCase().includes(query)
+      );
+    });
+
+    entriesEl.innerHTML = "";
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.className = "helper-text";
+      empty.textContent = entries.length ? "nessuna nota corrisponde al filtro." : "ancora nessuna nota salvata.";
+      entriesEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = `dy-note${item.fav ? " is-fav" : ""}${privacyBlur ? " dy-blurred" : ""}`;
+      if (privacyBlur) {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          card.classList.toggle("dy-revealed");
+        });
+      }
+
+      const head = document.createElement("div");
+      head.className = "diary-note-head";
+
+      const meta = document.createElement("div");
+      meta.className = "dy-meta";
+
+      const time = document.createElement("span");
+      time.className = "dy-time";
+      time.textContent = item.dateLabel || "";
+
+      const mood = document.createElement("span");
+      mood.className = "dy-mood";
+      mood.textContent = item.mood || "";
+
+      meta.append(time, mood);
+
+      const favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = `dy-icon-btn${item.fav ? " on" : ""}`;
+      favBtn.textContent = item.fav ? "★" : "☆";
+      favBtn.setAttribute("aria-label", "Preferita");
+      favBtn.addEventListener("click", () => {
+        item.fav = !item.fav;
+        persist();
+        renderEntries();
+      });
+
+      head.append(meta, favBtn);
+      card.append(head);
+
+      if (item.title) {
+        const title = document.createElement("div");
+        title.className = "dy-title";
+        title.textContent = item.title;
+        card.append(title);
+      }
+
+      const body = document.createElement("div");
+      body.className = "dy-body";
+      body.textContent = item.text;
+      card.append(body);
+
+      const foot = document.createElement("div");
+      foot.className = "dy-foot";
+
+      const wc = document.createElement("span");
+      const nWords = item.text.trim() ? item.text.trim().split(/\s+/).length : 0;
+      wc.textContent = `${nWords} ${nWords === 1 ? "parola" : "parole"}`;
+
+      const acts = document.createElement("div");
+      acts.className = "dy-acts";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "dy-link";
+      editBtn.textContent = "modifica";
+      editBtn.addEventListener("click", () => {
+        editingId = item.id;
+        if (titleEl) titleEl.value = item.title || "";
+        bodyEl.value = item.text || "";
+        if (moodEl && item.mood) moodEl.value = item.mood;
+        saveBtn.textContent = "aggiorna nota";
+        if (cancelBtn) cancelBtn.hidden = false;
+        updateCount();
+        bodyEl.focus();
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-note-btn";
+      delBtn.textContent = "elimina";
+      delBtn.addEventListener("click", () => {
+        entries = entries.filter((x) => x.id !== item.id);
+        if (editingId === item.id) resetForm();
+        persist();
+        renderEntries();
+      });
+
+      acts.append(editBtn, delBtn);
+      foot.append(wc, acts);
+      card.append(foot);
+      entriesEl.append(card);
+    });
+  }
+
+  saveBtn.addEventListener("click", () => {
+    const text = bodyEl.value.trim();
+    const title = (titleEl?.value || "").trim();
+    const mood = moodEl?.value || "";
+    if (!text && !title) {
+      bodyEl.focus();
+      return;
+    }
+
+    if (editingId) {
+      entries = entries.map((item) =>
+        item.id === editingId ? { ...item, title, text, mood } : item
+      );
+      resetForm();
+    } else {
+      entries.unshift({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        text,
+        mood,
+        fav: false,
+        dateLabel: new Date().toLocaleString("it-IT", {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      });
+      resetForm();
+    }
+
+    persist();
+    renderEntries();
+  });
+
+  cancelBtn?.addEventListener("click", resetForm);
+  bodyEl.addEventListener("input", updateCount);
+  searchEl?.addEventListener("input", renderEntries);
+
+  favFilterBtn?.addEventListener("click", () => {
+    onlyFavs = !onlyFavs;
+    favFilterBtn.setAttribute("aria-pressed", String(onlyFavs));
+    renderEntries();
+  });
+
+  blurBtn?.addEventListener("click", () => {
+    privacyBlur = !privacyBlur;
+    blurBtn.setAttribute("aria-pressed", String(privacyBlur));
+    renderEntries();
+  });
+
+  updateCount();
+  renderEntries();
+})();
+</script>
 </body>
 </html>

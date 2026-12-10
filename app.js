@@ -609,7 +609,28 @@ changePinBtn?.addEventListener("click", async () => {
     });
   });
 
-  backToGamesBtn?.addEventListener("click", () => activateGame("tama"));
+  const extraFrame = document.getElementById("extraFrame");
+
+backToGamesBtn?.addEventListener("click", (e) => {
+  e.preventDefault();
+  activateGame("extra");
+  if (extraFrame && extraFrame.contentWindow) {
+    try {
+      extraFrame.contentWindow.postMessage({ type: "reset-extra-home" }, "*");
+    } catch {}
+    // Se il contenuto è sullo stesso origin, prova anche a riportarlo all'inizio
+    try {
+      const targetUrl = new URL("games/index.html", window.location.href).href;
+      if (extraFrame.src !== targetUrl) {
+        extraFrame.src = "games/index.html";
+      } else {
+        extraFrame.contentWindow.location.reload();
+      }
+    } catch {
+      extraFrame.src = "games/index.html";
+    }
+  }
+});
 
   if (gameButtons.length && gameBoxes.length) {
     const currentGame = gameButtons.find((b) => b.classList.contains("active-sub"))?.getAttribute("data-game") || "pacman";
