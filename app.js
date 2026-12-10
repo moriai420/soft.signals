@@ -611,26 +611,34 @@ changePinBtn?.addEventListener("click", async () => {
 
   const extraFrame = document.getElementById("extraFrame");
 
-backToGamesBtn?.addEventListener("click", (e) => {
-  e.preventDefault();
-  activateGame("extra");
-  if (extraFrame && extraFrame.contentWindow) {
+(() => {
+  const backBtn = document.getElementById("backToGamesBtn");
+  const extraFrame = document.getElementById("extraFrame");
+  if (!backBtn || !extraFrame) return;
+
+  // Rimuove eventuali listener vecchi sostituendo il bottone
+  const freshBtn = backBtn.cloneNode(true);
+  backBtn.replaceWith(freshBtn);
+
+  freshBtn.addEventListener("click", (e) => {
+    e.preventDefault();
     try {
       extraFrame.contentWindow.postMessage({ type: "reset-extra-home" }, "*");
     } catch {}
-    // Se il contenuto è sullo stesso origin, prova anche a riportarlo all'inizio
+
     try {
-      const targetUrl = new URL("games/index.html", window.location.href).href;
-      if (extraFrame.src !== targetUrl) {
-        extraFrame.src = "games/index.html";
+      const win = extraFrame.contentWindow;
+      const baseSrc = extraFrame.getAttribute("src") || "games/index.html";
+      if (win && win.location && win.location.origin === window.location.origin) {
+        win.location.replace(baseSrc);
       } else {
-        extraFrame.contentWindow.location.reload();
+        extraFrame.src = baseSrc;
       }
     } catch {
       extraFrame.src = "games/index.html";
     }
-  }
-});
+  });
+})();
 
   if (gameButtons.length && gameBoxes.length) {
     const currentGame = gameButtons.find((b) => b.classList.contains("active-sub"))?.getAttribute("data-game") || "pacman";
@@ -845,3 +853,727 @@ function stopDrag(e) {
 
 boxEl?.addEventListener("pointerup", stopDrag);
 boxEl?.addEventListener("pointercancel", stopDrag);
+
+(() => {
+  const GALLERIES_KEY = "soft_signal_galleries_v1";
+
+  const DEFAULT_GALLERIES = [
+    {
+      id: "gal_default_1",
+      title: "ricordi",
+      date: "",
+      desc: "galleria personale",
+      trackId: "",
+      photos: ["assets/foto/sfondo.jpg"]
+    }
+  ];
+
+  const plusBtn = document.getElementById("galleryPlusBtn");
+  const addPanel = document.getElementById("galleryAddPanel");
+  const titleInput = document.getElementById("newGalleryTitleInput");
+  const dateInput = document.getElementById("newGalleryDateInput");
+  const descInput = document.getElementById("newGalleryDescInput");
+  const trackSelect = document.getElementById("newGalleryTrackSelect");
+  const photosFileInput = document.getElementById("newGalleryPhotosFileInput");
+  const photoUrlInput = document.getElementById("newGalleryPhotoUrlInput");
+  const createBtn = document.getElementById("createGalleryBtn");
+  const resetBtn = document.getElementById("resetGalleriesBtn");
+  const msgEl = document.getElementById("galleryMsg");
+  const gridEl = document.getElementById("memoriesGrid");
+
+  const modal = document.getElementById("memoryModal");
+  const modalTitle = document.getElementById("modalTitle");
+  const closeModalBtn = document.getElementById("closeModalBtn");
+  const modalPhoto = document.getElementById("modalPhoto");
+  const prevPhotoBtn = document.getElementById("prevPhotoBtn");
+  const nextPhotoBtn = document.getElementById("nextPhotoBtn");
+  const photoCounter = document.getElementById("photoCounter");
+
+  const editToggleBtn = document.getElementById("editGalleryToggleBtn");
+  const editPanel = document.getElementById("editGalleryPanel");
+  const modalDate = document.getElementById("modalDate");
+  const modalDesc = document.getElementById("modalDesc");
+  const removePhotoBtn = document.getElementById("removeCurrentPhotoBtn");
+  const editTitleInput = document.getElementById("editGalleryTitleInput");
+  const editDateInput = document.getElementById("editGalleryDateInput");
+  const editDescInput = document.getElementById("editGalleryDescInput");
+  const editTrackSelect = document.getElementById("editGalleryTrackSelect");
+  const addPhotosFileInput = document.getElementById("addGalleryPhotosFileInput");
+  const addPhotoUrlInput = document.getElementById("addGalleryPhotoUrlInput");
+  const saveEditsBtn = document.getElementById("saveGalleryEditsBtn");
+  const deleteGalleryBtn = document.getElementById("deleteGalleryBtn");
+  const editMsgEl = document.getElementById("editGalleryMsg");
+
+  if (!gridEl) return;
+
+  let galleries = typeof lsGet === "function" ? lsGet(GALLERIES_KEY, DEFAULT_GALLERIES) : DEFAULT_GALLERIES;
+  if (!Array.isArray(galleries)) galleries = [...DEFAULT_GALLERIES];
+
+  let activeGalleryIdx = -1;
+  let activePhotoIdx = 0;
+  let galleryObjectUrls = [];
+
+  function setMsg(el, txt) {
+    if (typeof flash === "function") flash(el, txt);
+    else if (el) el.textContent = txt || "";
+  }
+
+  function saveGalleries() {
+    if (typeof lsSet === "function") lsSet(GALLERIES_KEY, galleries);
+  }
+
+  function revokeUrls() {
+    galleryObjectUrls.forEach((u) => {
+      try { URL.revokeObjectURL(u); } catch {}
+    });
+    galleryObjectUrls = [];
+  }
+
+  async function resolvePhoto(ref) {
+    if (!ref) return "assets/foto/sfondo.jpg";
+    if (typeof resolveRef === "function") {
+      const r = await resolveRef(ref);
+      if (r && r.startsWith("blob:")) galleryObjectUrls.push(r);
+      return r || "assets/foto/sfondo.jpg";
+    }
+    return ref;
+  }
+
+  async function filesToRefs(fileList) {
+    const refs = [];
+    if (!fileList || !fileList.length) return refs;
+    for (const file of Array.from(fileList)) {
+      if (typeof storeBlob === "function") {
+        const blob = typeof fileToImageBlob === "function"
+          ? await fileToImageBlob(file, 1600, 0.85)
+          : file;
+        refs.push(await storeBlob("gal", blob));
+      } else {
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => resolve("");
+          reader.readAsDataURL(file);
+        });
+        if (dataUrl) refs.push(dataUrl);
+      }
+    }
+    return refs;
+  }
+
+  function parseUrls(raw) {
+    return String(raw || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function populateTrackSelects(selectedVal = "") {
+    const tracks = typeof lsGet === "function" ? lsGet("soft_signal_mp3_tracks_v1", []) : [];
+    const targets = [trackSelect, editTrackSelect].filter(Boolean);
+    targets.forEach((sel) => {
+      sel.innerHTML = `<option value="">Nessun brano associato</option>`;
+      if (Array.isArray(tracks)) {
+        tracks.forEach((t, i) => {
+          const opt = document.createElement("option");
+          opt.value = t.id || String(i);
+          opt.textContent = t.title || `Brano ${i + 1}`;
+          sel.appendChild(opt);
+        });
+      }
+      if (selectedVal) sel.value = selectedVal;
+    });
+  }
+
+  async function renderGrid() {
+    revokeUrls();
+    gridEl.innerHTML = "";
+    if (!galleries.length) {
+      const p = document.createElement("p");
+      p.className = "helper-text";
+      p.textContent = "nessuna galleria presente: premi + per crearne una.";
+      gridEl.appendChild(p);
+      return;
+    }
+
+    for (let i = 0; i < galleries.length; i++) {
+      const gal = galleries[i];
+      const card = document.createElement("div");
+      card.className = "memory-card";
+
+      const img = document.createElement("img");
+      const firstRef = Array.isArray(gal.photos) && gal.photos.length ? gal.photos[0] : "";
+      img.src = await resolvePhoto(firstRef);
+      img.alt = gal.title || "Galleria";
+
+      const title = document.createElement("div");
+      title.className = "memory-card-title";
+      title.textContent = gal.title || "senza titolo";
+
+      card.append(img, title);
+      card.addEventListener("click", () => openGalleryModal(i));
+      gridEl.appendChild(card);
+    }
+  }
+
+  async function updateModalPhoto() {
+    const gal = galleries[activeGalleryIdx];
+    if (!gal) return;
+    const photos = Array.isArray(gal.photos) ? gal.photos : [];
+    if (!photos.length) {
+      if (modalPhoto) modalPhoto.src = "assets/foto/sfondo.jpg";
+      if (photoCounter) photoCounter.textContent = "0 / 0";
+      return;
+    }
+    activePhotoIdx = ((activePhotoIdx % photos.length) + photos.length) % photos.length;
+    if (modalPhoto) modalPhoto.src = await resolvePhoto(photos[activePhotoIdx]);
+    if (photoCounter) photoCounter.textContent = `${activePhotoIdx + 1} / ${photos.length}`;
+  }
+
+  async function openGalleryModal(idx) {
+    const gal = galleries[idx];
+    if (!gal || !modal) return;
+    activeGalleryIdx = idx;
+    activePhotoIdx = 0;
+
+    if (modalTitle) modalTitle.textContent = gal.title || "galleria";
+    if (modalDate) modalDate.textContent = gal.date ? `📅 ${gal.date}` : "";
+    if (modalDesc) modalDesc.textContent = gal.desc || "";
+
+    if (editPanel) editPanel.hidden = true;
+    if (editToggleBtn) {
+      editToggleBtn.classList.remove("open");
+      editToggleBtn.setAttribute("aria-expanded", "false");
+    }
+    if (editTitleInput) editTitleInput.value = gal.title || "";
+    if (editDateInput) editDateInput.value = gal.date || "";
+    if (editDescInput) editDescInput.value = gal.desc || "";
+    populateTrackSelects(gal.trackId || "");
+    setMsg(editMsgEl, "");
+
+    await updateModalPhoto();
+    modal.classList.remove("hidden");
+  }
+
+  function closeGalleryModal() {
+    if (modal) modal.classList.add("hidden");
+    activeGalleryIdx = -1;
+  }
+
+  plusBtn?.addEventListener("click", () => {
+    const open = addPanel.hidden;
+    addPanel.hidden = !open;
+    plusBtn.classList.toggle("open", open);
+    plusBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      populateTrackSelects("");
+      titleInput?.focus();
+    }
+  });
+
+  createBtn?.addEventListener("click", async () => {
+    const title = (titleInput?.value || "").trim();
+    const date = (dateInput?.value || "").trim();
+    const desc = (descInput?.value || "").trim();
+    const trackId = trackSelect?.value || "";
+    const fileRefs = await filesToRefs(photosFileInput?.files);
+    const urlRefs = parseUrls(photoUrlInput?.value);
+    const photos = [...fileRefs, ...urlRefs];
+
+    if (!title && !photos.length) {
+      return setMsg(msgEl, "inserisci almeno un titolo o una foto.");
+    }
+
+    galleries.unshift({
+      id: `gal_${Date.now().toString(36)}`,
+      title: title || "nuova galleria",
+      date,
+      desc,
+      trackId,
+      photos: photos.length ? photos : ["assets/foto/sfondo.jpg"]
+    });
+
+    saveGalleries();
+    await renderGrid();
+
+    if (titleInput) titleInput.value = "";
+    if (dateInput) dateInput.value = "";
+    if (descInput) descInput.value = "";
+    if (photosFileInput) photosFileInput.value = "";
+    if (photoUrlInput) photoUrlInput.value = "";
+    setMsg(msgEl, "galleria creata ✓");
+  });
+
+  resetBtn?.addEventListener("click", async () => {
+    galleries.forEach((g) => {
+      (g.photos || []).forEach((p) => {
+        if (typeof dropRef === "function") dropRef(p);
+      });
+    });
+    galleries = [...DEFAULT_GALLERIES];
+    saveGalleries();
+    await renderGrid();
+    setMsg(msgEl, "gallerie ripristinate ✓");
+  });
+
+  closeModalBtn?.addEventListener("click", closeGalleryModal);
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeGalleryModal();
+  });
+
+  prevPhotoBtn?.addEventListener("click", async () => {
+    activePhotoIdx -= 1;
+    await updateModalPhoto();
+  });
+
+  nextPhotoBtn?.addEventListener("click", async () => {
+    activePhotoIdx += 1;
+    await updateModalPhoto();
+  });
+
+  let touchStartX = null;
+  modalPhoto?.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  modalPhoto?.addEventListener("touchend", async (e) => {
+    if (touchStartX == null || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(dx) > 45) {
+      activePhotoIdx += dx < 0 ? 1 : -1;
+      await updateModalPhoto();
+    }
+  }, { passive: true });
+
+  editToggleBtn?.addEventListener("click", () => {
+    if (!editPanel) return;
+    const open = editPanel.hidden;
+    editPanel.hidden = !open;
+    editToggleBtn.classList.toggle("open", open);
+    editToggleBtn.setAttribute("aria-expanded", String(open));
+  });
+
+  removePhotoBtn?.addEventListener("click", async () => {
+    const gal = galleries[activeGalleryIdx];
+    if (!gal || !Array.isArray(gal.photos) || !gal.photos.length) return;
+    const [removed] = gal.photos.splice(activePhotoIdx, 1);
+    if (removed && typeof dropRef === "function") dropRef(removed);
+    saveGalleries();
+    await updateModalPhoto();
+    await renderGrid();
+    setMsg(editMsgEl, "foto rimossa ✓");
+  });
+
+  saveEditsBtn?.addEventListener("click", async () => {
+    const gal = galleries[activeGalleryIdx];
+    if (!gal) return;
+
+    gal.title = (editTitleInput?.value || "").trim() || gal.title || "galleria";
+    gal.date = (editDateInput?.value || "").trim();
+    gal.desc = (editDescInput?.value || "").trim();
+    gal.trackId = editTrackSelect?.value || "";
+
+    const addedFiles = await filesToRefs(addPhotosFileInput?.files);
+    const addedUrls = parseUrls(addPhotoUrlInput?.value);
+    if (addedFiles.length || addedUrls.length) {
+      gal.photos = [...(gal.photos || []), ...addedFiles, ...addedUrls];
+    }
+
+    saveGalleries();
+    if (modalTitle) modalTitle.textContent = gal.title;
+    if (modalDate) modalDate.textContent = gal.date ? `📅 ${gal.date}` : "";
+    if (modalDesc) modalDesc.textContent = gal.desc || "";
+    if (addPhotosFileInput) addPhotosFileInput.value = "";
+    if (addPhotoUrlInput) addPhotoUrlInput.value = "";
+
+    await updateModalPhoto();
+    await renderGrid();
+    setMsg(editMsgEl, "modifiche salvate ✓");
+  });
+
+  deleteGalleryBtn?.addEventListener("click", async () => {
+    const gal = galleries[activeGalleryIdx];
+    if (!gal) return;
+    (gal.photos || []).forEach((p) => {
+      if (typeof dropRef === "function") dropRef(p);
+    });
+    galleries.splice(activeGalleryIdx, 1);
+    saveGalleries();
+    closeGalleryModal();
+    await renderGrid();
+  });
+
+  window.addEventListener("beforeunload", revokeUrls);
+  renderGrid();
+})();
+
+(() => {
+  const TRACKS_KEY = "soft_signal_mp3_tracks_v1";
+  const STATE_KEY = "soft_signal_mp3_state_v1";
+
+  const DEFAULT_TRACKS = [
+    {
+      id: "default_1",
+      title: "track 01",
+      artist: "soft.signal",
+      src: "assets/mp3/track1.mp3",
+      cover: "assets/foto/cover1.gif"
+    }
+  ];
+
+  const audio = document.getElementById("audioPlayer");
+  const coverEl = document.getElementById("mp3Cover");
+  const titleEl = document.getElementById("mp3Title");
+  const artistEl = document.getElementById("mp3Artist");
+  const seekEl = document.getElementById("mp3Seek");
+  const curTimeEl = document.getElementById("mp3Current");
+  const durTimeEl = document.getElementById("mp3Duration");
+  const prevBtn = document.getElementById("prevTrackBtn");
+  const playPauseBtn = document.getElementById("playPauseBtn");
+  const nextBtn = document.getElementById("nextTrackBtn");
+  const nowPlayingMini = document.getElementById("nowPlayingMini");
+
+  const plusBtn = document.getElementById("trackPlusBtn");
+  const addPanel = document.getElementById("trackAddPanel");
+  const fileInput = document.getElementById("newTrackFileInput");
+  const titleInput = document.getElementById("newTrackTitleInput");
+  const artistInput = document.getElementById("newTrackArtistInput");
+  const coverFileInput = document.getElementById("newTrackCoverFileInput");
+  const coverUrlInput = document.getElementById("newTrackCoverUrlInput");
+  const addTrackBtn = document.getElementById("addTrackBtn");
+
+  const editCoverFileInput = document.getElementById("editTrackCoverFileInput");
+  const editCoverUrlInput = document.getElementById("editTrackCoverUrlInput");
+  const saveCoverBtn = document.getElementById("saveTrackCoverBtn");
+  const msgEl = document.getElementById("trackMsg");
+  const listEl = document.getElementById("trackList");
+
+  if (!audio || !listEl) return;
+
+  let tracks = typeof lsGet === "function" ? lsGet(TRACKS_KEY, DEFAULT_TRACKS) : DEFAULT_TRACKS;
+  if (!Array.isArray(tracks) || !tracks.length) tracks = [...DEFAULT_TRACKS];
+
+  const savedState = typeof lsGet === "function" ? lsGet(STATE_KEY, { index: 0 }) : { index: 0 };
+  let currentIndex = Math.min(Math.max(0, Number(savedState?.index) || 0), tracks.length - 1);
+  let activeObjectUrls = [];
+  let isSeeking = false;
+
+  function setMsg(txt) {
+    if (typeof flash === "function") flash(msgEl, txt);
+    else if (msgEl) msgEl.textContent = txt || "";
+  }
+
+  function saveTracks() {
+    if (typeof lsSet === "function") lsSet(TRACKS_KEY, tracks);
+    if (typeof lsSet === "function") lsSet(STATE_KEY, { index: currentIndex });
+  }
+
+  function revokeTempUrls() {
+    activeObjectUrls.forEach((u) => {
+      try { URL.revokeObjectURL(u); } catch {}
+    });
+    activeObjectUrls = [];
+  }
+
+  async function resolveMediaRef(ref, fallback = "") {
+    if (!ref) return fallback;
+    if (typeof resolveRef === "function") {
+      const resolved = await resolveRef(ref);
+      if (resolved && resolved.startsWith("blob:")) activeObjectUrls.push(resolved);
+      return resolved || fallback;
+    }
+    return ref;
+  }
+
+  async function storeMediaFile(file, prefix, isImage = false) {
+    if (!file) return "";
+    if (typeof storeBlob === "function") {
+      const blob = isImage && typeof fileToImageBlob === "function"
+        ? await fileToImageBlob(file, 900, 0.85)
+        : file;
+      return await storeBlob(prefix, blob);
+    }
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function fmtTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function updatePlayButton() {
+    const playing = !audio.paused && !audio.ended;
+    if (playPauseBtn) playPauseBtn.textContent = playing ? "⏸ PAUSE" : "▶ PLAY";
+    const tr = tracks[currentIndex];
+    if (nowPlayingMini) {
+      nowPlayingMini.textContent = tr ? `${playing ? "♪" : "❚❚"} ${tr.title}` : "♪ READY";
+    }
+    renderList();
+  }
+
+  async function loadTrack(index, autoPlay = false) {
+    if (!tracks.length) return;
+    currentIndex = ((index % tracks.length) + tracks.length) % tracks.length;
+    const tr = tracks[currentIndex];
+    saveTracks();
+
+    if (titleEl) titleEl.textContent = tr.title || "brano senza titolo";
+    if (artistEl) artistEl.textContent = tr.artist || "artista sconosciuto";
+
+    const coverSrc = await resolveMediaRef(tr.cover, "assets/foto/cover1.gif");
+    if (coverEl) {
+      coverEl.style.display = "block";
+      coverEl.src = coverSrc;
+    }
+
+    const audioSrc = await resolveMediaRef(tr.src, "");
+    if (audioSrc) {
+      audio.src = audioSrc;
+      audio.load();
+      if (autoPlay) {
+        try {
+          await audio.play();
+        } catch {}
+      }
+    } else {
+      audio.removeAttribute("src");
+    }
+    updatePlayButton();
+  }
+
+  function renderList() {
+    listEl.innerHTML = "";
+    tracks.forEach((tr, idx) => {
+      const li = document.createElement("li");
+      li.className = `track-item${idx === currentIndex ? " playing" : ""}`;
+
+      const meta = document.createElement("div");
+      meta.className = "track-meta";
+
+      const badge = document.createElement("span");
+      badge.textContent = idx === currentIndex && !audio.paused ? "▶" : `${idx + 1}.`;
+
+      const label = document.createElement("span");
+      label.textContent = `${tr.title}${tr.artist ? ` — ${tr.artist}` : ""}`;
+
+      meta.append(badge, label);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-note-btn";
+      delBtn.textContent = "✕";
+      delBtn.setAttribute("aria-label", "Elimina brano");
+     const confirmModal = document.getElementById("songConfirmModal");
+      const confirmText = document.getElementById("songConfirmText");
+      const confirmYesBtn = document.getElementById("songConfirmYesBtn");
+      const confirmNoBtn = document.getElementById("songConfirmNoBtn");
+      const confirmCloseBtn = document.getElementById("songConfirmCloseBtn");
+
+      function askDeleteTrack(trackTitle) {
+        return new Promise((resolve) => {
+          if (!confirmModal || !confirmYesBtn || !confirmNoBtn) {
+            resolve(window.confirm(`sicuro???? vuoi eliminare "${trackTitle}"?`));
+            return;
+          }
+
+          if (confirmText) {
+            confirmText.textContent = trackTitle
+              ? `sicuro???? eliminare "${trackTitle}"?`
+              : "sicuro????";
+          }
+
+          confirmModal.classList.remove("hidden");
+
+          const cleanup = (answer) => {
+            confirmModal.classList.add("hidden");
+            confirmYesBtn.removeEventListener("click", onYes);
+            confirmNoBtn.removeEventListener("click", onNo);
+            confirmCloseBtn?.removeEventListener("click", onNo);
+            confirmModal.removeEventListener("click", onBackdrop);
+            window.removeEventListener("keydown", onKey);
+            resolve(answer);
+          };
+
+          const onYes = () => cleanup(true);
+          const onNo = () => cleanup(false);
+          const onBackdrop = (ev) => {
+            if (ev.target === confirmModal) cleanup(false);
+          };
+          const onKey = (ev) => {
+            if (ev.key === "Escape") cleanup(false);
+          };
+
+          confirmYesBtn.addEventListener("click", onYes);
+          confirmNoBtn.addEventListener("click", onNo);
+          confirmCloseBtn?.addEventListener("click", onNo);
+          confirmModal.addEventListener("click", onBackdrop);
+          window.addEventListener("keydown", onKey);
+        });
+      }
+
+      delBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const ok = await askDeleteTrack(tr.title);
+        if (!ok) return;
+
+        const removed = tracks[idx];
+        if (removed?.src && typeof dropRef === "function") dropRef(removed.src);
+        if (removed?.cover && typeof dropRef === "function") dropRef(removed.cover);
+        tracks.splice(idx, 1);
+        if (!tracks.length) tracks = [...DEFAULT_TRACKS];
+        if (idx < currentIndex) currentIndex = Math.max(0, currentIndex - 1);
+        else if (idx === currentIndex) currentIndex = 0;
+        saveTracks();
+        await loadTrack(currentIndex, false);
+      });
+      li.append(meta, delBtn);
+      li.addEventListener("click", () => loadTrack(idx, true));
+      listEl.appendChild(li);
+    });
+  }
+
+  if (plusBtn && addPanel) {
+    plusBtn.addEventListener("click", () => {
+      const open = addPanel.hidden;
+      addPanel.hidden = !open;
+      plusBtn.classList.toggle("open", open);
+      plusBtn.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  playPauseBtn?.addEventListener("click", async () => {
+    if (!audio.src && tracks[currentIndex]) {
+      await loadTrack(currentIndex, true);
+      return;
+    }
+    if (audio.paused) {
+      try { await audio.play(); } catch {}
+    } else {
+      audio.pause();
+    }
+    updatePlayButton();
+  });
+
+  prevBtn?.addEventListener("click", () => loadTrack(currentIndex - 1, !audio.paused));
+  nextBtn?.addEventListener("click", () => loadTrack(currentIndex + 1, !audio.paused));
+
+  audio.addEventListener("play", updatePlayButton);
+  audio.addEventListener("pause", updatePlayButton);
+  audio.addEventListener("ended", () => loadTrack(currentIndex + 1, true));
+
+  audio.addEventListener("loadedmetadata", () => {
+    if (durTimeEl) durTimeEl.textContent = fmtTime(audio.duration);
+    if (seekEl) {
+      seekEl.max = Number.isFinite(audio.duration) && audio.duration > 0 ? String(audio.duration) : "100";
+    }
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (curTimeEl) curTimeEl.textContent = fmtTime(audio.currentTime);
+    if (seekEl && !isSeeking && Number.isFinite(audio.duration) && audio.duration > 0) {
+      seekEl.value = String(audio.currentTime);
+    }
+  });
+
+  seekEl?.addEventListener("pointerdown", () => { isSeeking = true; });
+  seekEl?.addEventListener("input", () => {
+    if (curTimeEl) curTimeEl.textContent = fmtTime(parseFloat(seekEl.value) || 0);
+  });
+  seekEl?.addEventListener("change", () => {
+    const val = parseFloat(seekEl.value) || 0;
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(audio.duration, Math.max(0, val));
+    }
+    isSeeking = false;
+  });
+  window.addEventListener("pointerup", () => { isSeeking = false; });
+
+  addTrackBtn?.addEventListener("click", async () => {
+    const audioFile = fileInput?.files?.[0];
+    if (!audioFile) {
+      return setMsg("seleziona un file audio MP3.");
+    }
+
+    addTrackBtn.disabled = true;
+    try {
+      const srcRef = await storeMediaFile(audioFile, "mp3", false);
+      let coverRef = (coverUrlInput?.value || "").trim();
+      const coverFile = coverFileInput?.files?.[0];
+      if (coverFile) {
+        coverRef = await storeMediaFile(coverFile, "cover", true);
+      }
+
+      const rawName = audioFile.name.replace(/\.[^/.]+$/, "");
+      const title = (titleInput?.value || "").trim() || rawName || "nuovo brano";
+      const artist = (artistInput?.value || "").trim() || "locale";
+
+      tracks.push({
+        id: `tr_${Date.now().toString(36)}`,
+        title,
+        artist,
+        src: srcRef,
+        cover: coverRef || "assets/foto/cover1.gif"
+      });
+
+      currentIndex = tracks.length - 1;
+      saveTracks();
+      await loadTrack(currentIndex, true);
+
+      if (fileInput) fileInput.value = "";
+      if (titleInput) titleInput.value = "";
+      if (artistInput) artistInput.value = "";
+      if (coverFileInput) coverFileInput.value = "";
+      if (coverUrlInput) coverUrlInput.value = "";
+      setMsg("brano aggiunto ✓");
+    } catch {
+      setMsg("errore durante il salvataggio del brano.");
+    }
+    addTrackBtn.disabled = false;
+  });
+
+  saveCoverBtn?.addEventListener("click", async () => {
+    const tr = tracks[currentIndex];
+    if (!tr) return;
+
+    const urlVal = (editCoverUrlInput?.value || "").trim();
+    const fileVal = editCoverFileInput?.files?.[0];
+    if (!urlVal && !fileVal) {
+      return setMsg("scegli un file immagine o inserisci un URL copertina.");
+    }
+
+    saveCoverBtn.disabled = true;
+    try {
+      let nextCover = urlVal;
+      if (fileVal) {
+        nextCover = await storeMediaFile(fileVal, "cover", true);
+      }
+      if (tr.cover && tr.cover !== nextCover && typeof dropRef === "function") {
+        dropRef(tr.cover);
+      }
+      tr.cover = nextCover;
+      saveTracks();
+      const resolved = await resolveMediaRef(tr.cover, "assets/foto/cover1.gif");
+      if (coverEl) {
+        coverEl.style.display = "block";
+        coverEl.src = resolved;
+      }
+      if (editCoverFileInput) editCoverFileInput.value = "";
+      if (editCoverUrlInput) editCoverUrlInput.value = "";
+      setMsg("copertina aggiornata ✓");
+    } catch {
+      setMsg("errore durante l'aggiornamento della copertina.");
+    }
+    saveCoverBtn.disabled = false;
+  });
+
+  window.addEventListener("beforeunload", revokeTempUrls);
+
+  loadTrack(currentIndex, false);
+})();

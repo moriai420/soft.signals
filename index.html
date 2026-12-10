@@ -1414,5 +1414,20 @@
   renderEntries();
 })();
 </script>
+<div id="songConfirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Conferma eliminazione brano">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="window-header">
+      <span class="win-title">⚠ DELETE_TRACK.EXE</span>
+      <button type="button" id="songConfirmCloseBtn" class="retro-btn small-btn pink-accent" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;text-align:center;">
+      <p id="songConfirmText" class="helper-text" style="margin:0;font-weight:700;">sicuro????</p>
+      <div class="diary-actions" style="justify-content:center;gap:10px;">
+        <button type="button" id="songConfirmYesBtn" class="retro-btn pink-accent">SÌ</button>
+        <button type="button" id="songConfirmNoBtn" class="retro-btn green-accent">NO</button>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
