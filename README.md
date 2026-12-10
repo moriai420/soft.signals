@@ -1,17 +1,17 @@
 # SOFT.SIGNAL
 
-**SOFT.SIGNAL** è uno spazio personale interattivo in stile retro/LCD con impostazione iniziale di PIN, nome personalizzato, colori e sfondo, pensato per raccogliere musica, ricordi, giochi, appunti e strumenti quotidiani in un'unica interfaccia compatta.
+**SOFT.SIGNAL** is an interactive personal space with a retro/LCD aesthetic featuring initial PIN setup, a custom name, colors, and background—designed to bring together music, memories, games, notes, and everyday tools in a single compact interface.
 
-## Funzionalità principali
+## Key Features
 
-* **Accesso e stile personalizzabili**: al primo avvio permette di scegliere un PIN (4–6 cifre), il nome da affiancare al titolo, due colori principali e lo sfondo (immagine predefinita, immagine caricata o sfumatura), con possibilità di modificarli o aggiornare il PIN in seguito.
-* **MP3 (`MP3.EXE`)**: lettore audio con copertina, barra di avanzamento, controlli prev/play/next e gestione della playlist con aggiunta di brani e modifica copertina.
-* **Memories (`GALLERY.DIR`)**: archivio di gallerie fotografiche con creazione di nuove raccolte, visualizzazione a schermo intero e modifica o eliminazione di foto e gallerie.
-* **Games (`ARCADE.ROM`)**: sezione giochi con Tamagotchi e giochi extra integrati.
-* **Diary (`DIARY.LOG`)**: diario personale con selezione del mood, titolo, testo, conteggio parole, ricerca, filtro preferite, modalità privacy ed esportazione `.txt`.
-* **Box (`TOOLBOX.DIR`)**: raccolta di strumenti rapidi divisa in:
-  * **Todo**: attività con note, data/ora ed esportazione calendario.
-  * **Sites**: collegamenti salvati con icona.
-  * **Luoghi**: lista libera di mappe e posti con link.
-  * **Suonerie**: editor per ritagliare audio/video fino a 29 secondi con dissolvenza e anteprima.
-* **Widget animaletto GIF**: riquadro flottante e trascinabile con GIF animata impostabile tramite URL.
+* **Customizable access & style**: on first launch, lets you set a PIN (4–6 digits), a name to display alongside the title, two primary colors, and a background (default image, uploaded image, or gradient), with options to update them or change the PIN later.
+* **MP3 (`MP3.EXE`)**: audio player with cover art, seek bar, previous/play/next controls, and playlist management including adding tracks and updating cover images.
+* **Memories (`GALLERY.DIR`)**: photo gallery archive supporting new gallery creation, full-screen viewing, and editing or deleting photos and galleries.
+* **Games (`ARCADE.ROM`)**: games section featuring Tamagotchi and extra games.
+* **Diary (`DIARY.LOG`)**: personal journal with mood selection, title, entry text, word count, search, favorites filter, privacy mode, and `.txt` export.
+* **Box (`TOOLBOX.DIR`)**: quick utility hub divided into:
+  * **Todo**: tasks with notes, date/time, and calendar export.
+  * **Sites**: saved links with icons.
+  * **Luoghi**: customizable list of maps and places with links.
+  * **Suonerie**: editor to trim audio/video up to 29 seconds with fade-in/out and preview.
+* **GIF pet widget**: floating, draggable box displaying an animated GIF set via URL.
