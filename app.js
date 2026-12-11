@@ -116,6 +116,7 @@ const DEFAULT_STYLE = {
   secondaryColor: "#22b3a0",
   bgMode: "image",
   bgRef: "",
+  showPetGif: true,
 };
 
 const lockScreen = document.getElementById("lockScreen");
@@ -174,6 +175,136 @@ function formatBrandTitle(rawName) {
   return `SOFT.SIGNAL // ${possessive.toUpperCase()}`;
 }
 
+
+function formatShortName(rawName) {
+  const clean = String(rawName || "").trim();
+  if (!clean) return "SOFT.SIGNAL";
+  const possessive = /['’]s$/i.test(clean) ? clean : `${clean}'s`;
+  return possessive.toUpperCase();
+}
+
+function applyPetVisibility(show) {
+  const box = document.getElementById("petGifBox");
+  if (!box) return;
+  box.classList.toggle("pet-hidden", !show);
+}
+
+function pushColorsToGameFrames(c1, c2, forceReload) {
+  const primary = c1 || DEFAULT_STYLE.primaryColor;
+  const secondary = c2 || DEFAULT_STYLE.secondaryColor;
+  const payload = { type: "soft-signal-theme", primary, secondary };
+
+  function themedSrc(basePath) {
+    const base = String(basePath || "").split("?")[0];
+    return `${base}?c1=${encodeURIComponent(primary)}&c2=${encodeURIComponent(secondary)}`;
+  }
+
+  const defaults = {
+    tamaFrame: "tamagochi/pou_mori.html",
+    extraFrame: "games/index.html",
+  };
+
+  Object.keys(defaults).forEach((id) => {
+    const frame = document.getElementById(id);
+    if (!frame) return;
+
+    try {
+      frame.contentWindow?.postMessage(payload, "*");
+    } catch {}
+
+    try {
+      const win = frame.contentWindow;
+      if (win && typeof win.SS_APPLY_THEME === "function") {
+        win.SS_APPLY_THEME(primary, secondary);
+      }
+    } catch {}
+
+    try {
+      const doc = frame.contentDocument;
+      if (doc) {
+        let st = doc.getElementById("ss-theme-inject");
+        if (!st) {
+          st = doc.createElement("style");
+          st.id = "ss-theme-inject";
+          (doc.head || doc.documentElement).appendChild(st);
+        }
+        st.textContent =
+          `:root{--pink:${primary};--green:${secondary};--rm-accent:${primary};--lcd-bg:${secondary};}` +
+          `body,html{background:${secondary}!important;}`;
+      }
+    } catch {}
+
+    const cur = frame.getAttribute("src") || defaults[id];
+    const base = cur.split("?")[0] || defaults[id];
+    const next = themedSrc(base);
+    const curC1 = decodeURIComponent((cur.match(/[?&]c1=([^&]*)/) || [])[1] || "");
+    const curC2 = decodeURIComponent((cur.match(/[?&]c2=([^&]*)/) || [])[1] || "");
+    if (forceReload || curC1 !== primary || curC2 !== secondary) {
+      // aggiorna src solo se i colori sono cambiati (o al primo set)
+      if (frame.getAttribute("src") !== next) {
+        frame.setAttribute("src", next);
+      }
+    }
+  });
+}
+
+// i giochi dentro iframe possono chiedere i colori
+window.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type !== "soft-signal-theme-request") return;
+  const st = { ...DEFAULT_STYLE, ...lsGet(STYLE_KEY, DEFAULT_STYLE) };
+  try {
+    e.source?.postMessage(
+      { type: "soft-signal-theme", primary: st.primaryColor, secondary: st.secondaryColor },
+      "*"
+    );
+  } catch {}
+});
+
+let dynamicManifestUrl = "";
+function updateDynamicManifest(styleCfg) {
+  const cfg = { ...DEFAULT_STYLE, ...(styleCfg || {}) };
+  const shortName = formatShortName(cfg.ownerName);
+  const fullName = cfg.ownerName
+    ? `SOFT.SIGNAL // ${shortName}`
+    : "SOFT.SIGNAL";
+  const manifest = {
+    name: fullName,
+    short_name: shortName,
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+    background_color: cfg.secondaryColor || "#22b3a0",
+    theme_color: cfg.primaryColor || "#a98bec",
+    icons: [
+      { src: "assets/foto/icon-192.png", sizes: "192x192", type: "image/png" },
+      {
+        src: "assets/foto/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any maskable",
+      },
+    ],
+  };
+  try {
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.getElementById("appManifestLink") || document.querySelector('link[rel="manifest"]');
+    if (link) {
+      if (dynamicManifestUrl) {
+        try { URL.revokeObjectURL(dynamicManifestUrl); } catch {}
+      }
+      dynamicManifestUrl = url;
+      link.setAttribute("href", url);
+    }
+  } catch {}
+  const appleTitle = document.getElementById("appleAppTitle");
+  if (appleTitle) appleTitle.setAttribute("content", shortName);
+  const themeMeta = document.getElementById("themeColorMeta");
+  if (themeMeta) themeMeta.setAttribute("content", cfg.primaryColor || "#a98bec");
+}
+
+
 function paintBackground(bgValue) {
   document.body.style.background = bgValue;
   if (lockScreen) lockScreen.style.background = bgValue;
@@ -199,6 +330,9 @@ async function applyStyleConfig(styleCfg) {
   const brandText = formatBrandTitle(cfg.ownerName);
   if (siteBrandTitle) siteBrandTitle.textContent = brandText;
   document.title = brandText;
+  updateDynamicManifest(cfg);
+  applyPetVisibility(cfg.showPetGif !== false);
+  pushColorsToGameFrames(c1 || DEFAULT_STYLE.primaryColor, c2 || DEFAULT_STYLE.secondaryColor, false);
 
   if (cfg.bgMode === "color" && c1 && c2) {
     setLivePreviewObjectUrl("");
@@ -379,6 +513,7 @@ saveSetupBtn?.addEventListener("click", async () => {
       secondaryColor: setupColor2?.value || DEFAULT_STYLE.secondaryColor,
       bgMode,
       bgRef,
+      showPetGif: true,
     };
 
     const savedStyleOk = lsSet(STYLE_KEY, nextStyle);
@@ -413,10 +548,14 @@ function openPrefModal() {
   if (prefColor2) prefColor2.value = st.secondaryColor || DEFAULT_STYLE.secondaryColor;
   if (prefBgMode) prefBgMode.value = st.bgMode || "image";
   if (prefBgFileInput) prefBgFileInput.value = "";
+  const showPet = document.getElementById("prefShowPetGif");
+  if (showPet) showPet.checked = st.showPetGif !== false;
   if (curPinChangeInput) curPinChangeInput.value = "";
   if (newPinChangeInput) newPinChangeInput.value = "";
   if (confirmPinChangeInput) confirmPinChangeInput.value = "";
   if (prefMsg) prefMsg.textContent = "";
+  const offlineStatusText = document.getElementById("offlineStatusText");
+  if (offlineStatusText) offlineStatusText.textContent = "stato cache: —";
   prefModal.classList.remove("hidden");
 }
 
@@ -443,16 +582,19 @@ saveStylePrefBtn?.addEventListener("click", async () => {
     bgRef = newRef;
   }
 
+  const showPetEl = document.getElementById("prefShowPetGif");
   const updated = {
     ownerName: (prefNameInput?.value || "").trim(),
     primaryColor: prefColor1?.value || DEFAULT_STYLE.primaryColor,
     secondaryColor: prefColor2?.value || DEFAULT_STYLE.secondaryColor,
     bgMode,
     bgRef,
+    showPetGif: showPetEl ? !!showPetEl.checked : true,
   };
 
   lsSet(STYLE_KEY, updated);
   await applyStyleConfig(updated);
+  pushColorsToGameFrames(updated.primaryColor, updated.secondaryColor, true);
   if (prefBgFileInput) prefBgFileInput.value = "";
   flash(prefMsg, "stile salvato ✓");
 });
@@ -477,6 +619,304 @@ changePinBtn?.addEventListener("click", async () => {
   newPinChangeInput.value = "";
   confirmPinChangeInput.value = "";
   flash(prefMsg, "PIN aggiornato ✓");
+});
+
+
+const resetPinBtn = document.getElementById("resetPinBtn");
+resetPinBtn?.addEventListener("click", async () => {
+  const curVal = (curPinChangeInput?.value || "").trim();
+  if (!(await verifySavedPin(curVal))) {
+    return flash(prefMsg, "inserisci il PIN attuale per resettarlo");
+  }
+  if (!confirm("Sicuro? Cancelli il PIN e al prossimo accesso rifarai il setup.")) return;
+  try {
+    localStorage.removeItem(PIN_RECORD_KEY);
+    sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+  } catch {}
+  flash(prefMsg, "PIN resettato — ricarico…");
+  setTimeout(() => location.reload(), 700);
+});
+
+function offlineStatusEl() {
+  return document.getElementById("offlineStatusText");
+}
+
+function setOfflineStatus(text) {
+  const el = offlineStatusEl();
+  if (el) el.textContent = text || "";
+}
+
+function collectOfflineUrls() {
+  const fromSite = (window.SITE && Array.isArray(window.SITE.offlineAssets) && window.SITE.offlineAssets) || [];
+  const defaults = [
+    "./",
+    "index.html",
+    "app.js",
+    "site-config.js",
+    "diario-foto.js",
+    "suonerie.js",
+    "style_mori.css",
+    "manifest.json",
+    "manifest_mori.json",
+    "assets/foto/icon-192.png",
+    "assets/foto/icon-512.png",
+    "assets/foto/icona-sito.gif",
+    "assets/foto/sfondo.jpg",
+  ];
+  const all = [...defaults, ...fromSite];
+  // anche CSS/JS collegati in pagina
+  document.querySelectorAll('link[rel="stylesheet"], script[src]').forEach((node) => {
+    const href = node.getAttribute("href") || node.getAttribute("src");
+    if (href && !href.startsWith("http") && !href.startsWith("//") && !href.startsWith("data:")) {
+      all.push(href.split("?")[0]);
+    }
+  });
+  return Array.from(new Set(all.filter(Boolean)));
+}
+
+async function getSwRegistration() {
+  if (!("serviceWorker" in navigator)) return null;
+  if (!location.protocol.startsWith("http")) return null;
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js");
+    return await navigator.serviceWorker.ready;
+  } catch {
+    try {
+      return await navigator.serviceWorker.ready;
+    } catch {
+      return null;
+    }
+  }
+}
+
+async function offlineCheck() {
+  const reg = await getSwRegistration();
+  if (!reg || !reg.active) {
+    setOfflineStatus("service worker non attivo (serve https o localhost)");
+    flash(prefMsg, "offline non disponibile qui");
+    return;
+  }
+  setOfflineStatus("controllo cache…");
+  const urls = collectOfflineUrls();
+  const ch = new MessageChannel();
+  const result = await new Promise((resolve) => {
+    const t = setTimeout(() => resolve({ timeout: true }), 8000);
+    ch.port1.onmessage = (e) => {
+      clearTimeout(t);
+      resolve({ missing: e.data });
+    };
+    try {
+      reg.active.postMessage({ type: "check", urls }, [ch.port2]);
+    } catch {
+      clearTimeout(t);
+      resolve({ error: true });
+    }
+  });
+  if (result.timeout) {
+    setOfflineStatus("nessuna risposta dal service worker — riprova");
+    flash(prefMsg, "timeout: aggiorna la pagina e riprova");
+    return;
+  }
+  if (result.error) {
+    setOfflineStatus("errore di comunicazione col service worker");
+    flash(prefMsg, "errore offline");
+    return;
+  }
+  const missing = Array.isArray(result.missing) ? result.missing : [];
+  if (!missing.length) {
+    setOfflineStatus("✓ tutto pronto offline");
+    flash(prefMsg, "✓ pronto offline");
+  } else {
+    const preview = missing.slice(0, 5).join(", ") + (missing.length > 5 ? "…" : "");
+    setOfflineStatus(`mancano ${missing.length} file: ${preview}`);
+    flash(prefMsg, `offline incompleto (${missing.length} file)`);
+  }
+}
+
+async function offlineSave() {
+  const reg = await getSwRegistration();
+  if (!reg || !reg.active) {
+    setOfflineStatus("service worker non attivo (serve https o localhost)");
+    flash(prefMsg, "non posso salvare offline qui");
+    return;
+  }
+
+  // preferisci API di extras se presente
+  if (window.SS && window.SS.offline && typeof window.SS.offline.save === "function") {
+    const btn = document.getElementById("saveOfflineBtn");
+    if (btn) btn.disabled = true;
+    setOfflineStatus("salvataggio offline… 0%");
+    flash(prefMsg, "scarico i file…");
+    try {
+      try {
+        if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+      } catch {}
+      const result = await window.SS.offline.save((done, total, failed) => {
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        setOfflineStatus(`salvataggio offline… ${pct}% (${done}/${total}${failed ? `, falliti ${failed}` : ""})`);
+      });
+      const failed = result && result.failed ? result.failed : 0;
+      const total = result && result.total ? result.total : 0;
+      if (failed) {
+        setOfflineStatus(`salvati ${total - failed}/${total} — alcuni file non trovati`);
+        flash(prefMsg, `offline parziale (${failed} errori)`);
+      } else {
+        setOfflineStatus(`✓ salvato offline (${total} file)`);
+        flash(prefMsg, "✓ salvato offline");
+      }
+    } catch (err) {
+      console.error(err);
+      setOfflineStatus("errore durante il salvataggio");
+      flash(prefMsg, "errore salvataggio offline");
+    }
+    if (btn) btn.disabled = false;
+    return;
+  }
+
+  // fallback diretto al service worker
+  const urls = collectOfflineUrls();
+  if (!urls.length) {
+    setOfflineStatus("nessun file da salvare");
+    flash(prefMsg, "lista file vuota");
+    return;
+  }
+  const btn = document.getElementById("saveOfflineBtn");
+  if (btn) btn.disabled = true;
+  setOfflineStatus(`salvataggio offline… 0/${urls.length}`);
+  flash(prefMsg, "scarico i file…");
+  try {
+    try {
+      if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+    } catch {}
+    const ch = new MessageChannel();
+    const result = await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("timeout")), 10 * 60 * 1000);
+      ch.port1.onmessage = (e) => {
+        const d = e.data || {};
+        if (d.type === "progress") {
+          const pct = d.total ? Math.round((d.done / d.total) * 100) : 0;
+          setOfflineStatus(
+            `salvataggio offline… ${pct}% (${d.done}/${d.total}${d.failed ? `, falliti ${d.failed}` : ""})`
+          );
+        }
+        if (d.type === "done") {
+          clearTimeout(t);
+          resolve(d);
+        }
+      };
+      reg.active.postMessage({ type: "cache-urls", urls }, [ch.port2]);
+    });
+    const failed = result.failed || 0;
+    const total = result.total || urls.length;
+    if (failed) {
+      setOfflineStatus(`salvati ${total - failed}/${total} — alcuni file non trovati sul server`);
+      flash(prefMsg, `offline parziale (${failed} errori)`);
+    } else {
+      setOfflineStatus(`✓ salvato offline (${total} file)`);
+      flash(prefMsg, "✓ salvato offline");
+    }
+  } catch (err) {
+    console.error(err);
+    setOfflineStatus("errore o timeout — riprova online");
+    flash(prefMsg, "errore salvataggio offline");
+  }
+  if (btn) btn.disabled = false;
+}
+
+document.getElementById("checkOfflineBtn")?.addEventListener("click", () => {
+  offlineCheck().catch((err) => {
+    console.error(err);
+    flash(prefMsg, "errore controllo offline");
+  });
+});
+
+document.getElementById("saveOfflineBtn")?.addEventListener("click", () => {
+  offlineSave().catch((err) => {
+    console.error(err);
+    flash(prefMsg, "errore salvataggio offline");
+  });
+});
+
+const exportBackupBtn = document.getElementById("exportBackupBtn");
+const importBackupBtn = document.getElementById("importBackupBtn");
+const importBackupFile = document.getElementById("importBackupFile");
+
+exportBackupBtn?.addEventListener("click", () => {
+  const data = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("soft_signal_") || k.startsWith("softsignal_"))) {
+        data[k] = localStorage.getItem(k);
+      }
+    }
+  } catch {}
+  const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `soft-signal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  flash(prefMsg, "backup esportato ✓");
+});
+
+importBackupBtn?.addEventListener("click", () => importBackupFile?.click());
+importBackupFile?.addEventListener("change", async () => {
+  const file = importBackupFile.files?.[0];
+  importBackupFile.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const payload = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+    if (!payload || typeof payload !== "object") throw new Error("formato non valido");
+    let n = 0;
+    Object.keys(payload).forEach((k) => {
+      if (k.startsWith("soft_signal_") || k.startsWith("softsignal_")) {
+        localStorage.setItem(k, String(payload[k]));
+        n += 1;
+      }
+    });
+    flash(prefMsg, `importati ${n} valori — ricarico…`);
+    setTimeout(() => location.reload(), 800);
+  } catch (err) {
+    console.error(err);
+    flash(prefMsg, "file backup non valido");
+  }
+});
+
+// Orologio live sincronizzato
+(function initLiveClock() {
+  const el = document.getElementById("liveClock");
+  if (!el) return;
+  const tick = () => {
+    const now = new Date();
+    try {
+      el.textContent = now.toLocaleTimeString("it-IT", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+    } catch {
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+      el.textContent = `${h}:${m}`;
+    }
+  };
+  tick();
+  setInterval(tick, 1000);
+})();
+
+// Re-push theme into game iframes when they load
+["tamaFrame", "extraFrame"].forEach((id) => {
+  const frame = document.getElementById(id);
+  frame?.addEventListener("load", () => {
+    const st = { ...DEFAULT_STYLE, ...lsGet(STYLE_KEY, DEFAULT_STYLE) };
+    pushColorsToGameFrames(st.primaryColor, st.secondaryColor);
+  });
 });
 
 (async function initAuthAndStyle() {
@@ -595,8 +1035,7 @@ changePinBtn?.addEventListener("click", async () => {
     gameButtons.forEach((btn) => {
       const active = btn.getAttribute("data-game") === gameName;
       btn.classList.toggle("active-sub", active);
-      btn.classList.toggle("orange-accent", active);
-      btn.classList.toggle("black-accent", !active);
+      btn.classList.remove("orange-accent", "black-accent");
     });
     gameBoxes.forEach((box) => {
       const active = box.id === `game-${gameName}`;

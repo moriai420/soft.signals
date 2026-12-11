@@ -205,10 +205,24 @@
     async count() { try { return (await (await caches.open(ASSETS_CACHE)).keys()).length; } catch { return 0; } },
     async usage() { try { return (await navigator.storage.estimate()).usage || 0; } catch { return 0; } },
     async save(onProgress) {
+      try { await navigator.serviceWorker.register("sw.js"); } catch {}
       const reg = await navigator.serviceWorker.ready;
       if (!reg.active) throw new Error("sw");
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
-      const urls = (SITE.offlineAssets || []).map((u) => new URL(u, location.href).href);
+      const raw = (SITE.offlineAssets || []).slice();
+      // aggiungi anche css/js della pagina corrente
+      try {
+        document.querySelectorAll('link[rel="stylesheet"], script[src]').forEach((node) => {
+          const href = node.getAttribute("href") || node.getAttribute("src");
+          if (href && !/^https?:/i.test(href) && !href.startsWith("//") && !href.startsWith("data:")) {
+            raw.push(href.split("?")[0]);
+          }
+        });
+      } catch {}
+      const urls = Array.from(new Set(raw.map((u) => {
+        try { return new URL(u, location.href).href; } catch { return u; }
+      })));
+      if (!urls.length) return { type: "done", done: 0, total: 0, failed: 0 };
       return new Promise((res, rej) => {
         const ch = new MessageChannel();
         const t = setTimeout(() => rej(new Error("timeout")), 10 * 60 * 1000);
@@ -217,7 +231,12 @@
           if (d.type === "progress" && onProgress) onProgress(d.done, d.total, d.failed);
           if (d.type === "done") { clearTimeout(t); res(d); }
         };
-        reg.active.postMessage({ type: "cache-urls", urls }, [ch.port2]);
+        try {
+          reg.active.postMessage({ type: "cache-urls", urls }, [ch.port2]);
+        } catch (err) {
+          clearTimeout(t);
+          rej(err);
+        }
       });
     },
     async clear() { try { await caches.delete(ASSETS_CACHE); } catch {} },

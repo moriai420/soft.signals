@@ -102,7 +102,7 @@
     disegnaAnteprima();
   });
 
-  // Funzioni chiamate da app_mori.js
+  // Funzioni chiamate da app.js
   window.dyFotoGet = () => foto.slice();
   window.dyFotoReset = () => { foto = []; disegnaAnteprima(); };
   window.dyFotoLoad = (arr) => { foto = Array.isArray(arr) ? arr.slice() : []; disegnaAnteprima(); };

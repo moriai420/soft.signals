@@ -1,6 +1,6 @@
 {
-  "name": "SOFT.SIGNAL // MORI'S",
-  "short_name": "MORI'S",
+  "name": "SOFT.SIGNAL",
+  "short_name": "SOFT.SIGNAL",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

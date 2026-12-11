@@ -1717,3 +1717,26 @@ h1, h2, h3, .main-title, .section-heading, .win-title, .tab-btn, .mp3-song-title
     width: 84px;
   }
 }
+
+#petGifBox.pet-hidden {
+  display: none !important;
+}
+
+.gear-btn {
+  width: 40px;
+  min-width: 40px;
+  padding: 0 !important;
+  font-size: 18px !important;
+  display: grid;
+  place-items: center;
+}
+
+.arcade-switcher .retro-btn.active-sub {
+  background: var(--pink) !important;
+  color: #ffffff !important;
+}
+
+.arcade-switcher .retro-btn:not(.active-sub) {
+  background: var(--green) !important;
+  color: #ffffff !important;
+}

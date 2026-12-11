@@ -223,32 +223,130 @@
   function initOffline(root) {
     const box = el("div", "rm-actions");
     const st = el("p", "rm-status"); st.setAttribute("role", "status");
-    if (!SS.offline.supported()) { st.textContent = "l'uso offline non è disponibile qui (serve il sito online su https e un browser recente)."; root.append(st); return; }
+    if (!SS || !SS.offline || !SS.offline.supported()) {
+      st.textContent = "l'uso offline non è disponibile qui (serve il sito su https o localhost, e un browser recente).";
+      root.append(st);
+      return;
+    }
     const go = el("button", "rm-btn rm-accent rm-wide", "⬇ SALVA TUTTO OFFLINE"); go.type = "button";
+    const chk = el("button", "rm-btn rm-wide", "CONTROLLA STATO"); chk.type = "button";
     const clr = el("button", "rm-btn rm-wide", "LIBERA SPAZIO"); clr.type = "button";
-    const paint = async () => { const n = await SS.offline.count(), u = await SS.offline.usage(); st.className = "rm-status"; st.textContent = n ? `salvati sul dispositivo: ${n} file (il sito occupa circa ${mb(u)} MB).` : "ancora nessun file salvato per l'uso offline."; };
-    go.addEventListener("click", async () => {
-      go.disabled = true; st.className = "rm-status"; st.textContent = "scarico...";
+    const paint = async () => {
       try {
-        const files = (window.SITE && window.SITE.offlineAssets) || [];
-        const cache = await caches.open("ss-manuale");
-        const missing = [];
-        for (let i = 0; i < files.length; i++) {
-          st.textContent = `scarico... ${i + 1}/${files.length}: ${files[i]}`;
-          const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
-          try {
-            const res = await fetch(files[i], { cache: "reload", signal: stop.signal });
-            if (res.status !== 200) throw new Error(res.status);
-            await cache.put(files[i], res);
-          } catch { missing.push(files[i]); }
-          clearTimeout(timer);
+        const n = await SS.offline.count();
+        const u = await SS.offline.usage();
+        st.className = "rm-status";
+        st.textContent = n
+          ? `salvati sul dispositivo: ${n} file (circa ${mb(u)} MB).`
+          : "ancora nessun file salvato per l'uso offline. premi SALVA TUTTO OFFLINE.";
+      } catch {
+        st.className = "rm-status";
+        st.textContent = "non riesco a leggere la cache offline.";
+      }
+    };
+    go.addEventListener("click", async () => {
+      if (go.disabled) return;
+      go.disabled = true;
+      chk.disabled = true;
+      st.className = "rm-status";
+      st.textContent = "preparo il service worker...";
+      try {
+        // assicurati che il SW sia registrato e attivo
+        if ("serviceWorker" in navigator) {
+          try { await navigator.serviceWorker.register("sw.js"); } catch {}
+          await navigator.serviceWorker.ready;
         }
-        st.textContent = missing.length ? "non salvati: " + missing.join(", ") : `salvati ${files.length} file ✓`;
-      } catch { st.className = "rm-status rm-err"; st.textContent = "non sono riuscita a salvare. riprova con il sito aperto online."; }
+        st.textContent = "scarico i file offline... 0%";
+        const result = await SS.offline.save((done, total, failed) => {
+          const pct = total ? Math.round((done / total) * 100) : 0;
+          st.textContent = `scarico... ${pct}% (${done}/${total}` + (failed ? `, falliti ${failed}` : "") + ")";
+        });
+        const failed = (result && result.failed) || 0;
+        const total = (result && result.total) || 0;
+        const ok = Math.max(0, total - failed);
+        if (!total) {
+          st.className = "rm-status rm-err";
+          st.textContent = "nessun file in lista (controlla offlineAssets in site-config.js).";
+        } else if (failed) {
+          st.className = "rm-status";
+          st.textContent = `salvati ${ok}/${total} file. alcuni non trovati sul server (${failed}). puoi comunque usare offline quello che c'è.`;
+        } else {
+          st.className = "rm-status rm-ok";
+          st.textContent = `✓ salvati ${total} file offline. ora puoi chiudere la rete e riaprire il sito.`;
+        }
+        // aggiorna conteggio reale dalla cache del SW
+        setTimeout(paint, 400);
+      } catch (err) {
+        console.error(err);
+        st.className = "rm-status rm-err";
+        const msg = (err && err.message) || "";
+        if (/timeout/i.test(msg)) st.textContent = "timeout: la rete è lenta o il service worker non risponde. ricarica e riprova online.";
+        else if (/sw/i.test(msg)) st.textContent = "service worker non attivo. ricarica la pagina su https (o localhost) e riprova.";
+        else st.textContent = "non sono riuscita a salvare. riprova con il sito aperto online.";
+      }
       go.disabled = false;
+      chk.disabled = false;
     });
-    clr.addEventListener("click", async () => { await caches.delete("ss-manuale"); await SS.offline.clear(); paint(); });
-    box.append(go, clr, st); root.append(box); paint();
+    chk.addEventListener("click", async () => {
+      chk.disabled = true;
+      st.className = "rm-status";
+      st.textContent = "controllo...";
+      try {
+        await paint();
+        const files = ((window.SITE && window.SITE.offlineAssets) || []).slice();
+        if (!files.length) {
+          st.textContent = "lista offlineAssets vuota.";
+        } else if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && reg.active) {
+            const missing = await new Promise((resolve) => {
+              const ch = new MessageChannel();
+              const t = setTimeout(() => resolve(null), 6000);
+              ch.port1.onmessage = (e) => { clearTimeout(t); resolve(Array.isArray(e.data) ? e.data : []); };
+              try { reg.active.postMessage({ type: "check", urls: files }, [ch.port2]); }
+              catch { clearTimeout(t); resolve(null); }
+            });
+            if (missing === null) {
+              st.textContent = "nessuna risposta dal service worker — ricarica e riprova.";
+            } else if (!missing.length) {
+              st.className = "rm-status rm-ok";
+              st.textContent = "✓ tutti i file della lista sono in cache offline.";
+            } else {
+              st.textContent = `mancano ${missing.length} file: ` + missing.slice(0, 6).join(", ") + (missing.length > 6 ? "…" : "");
+            }
+          } else {
+            await paint();
+          }
+        } else {
+          await paint();
+        }
+      } catch (err) {
+        console.error(err);
+        st.className = "rm-status rm-err";
+        st.textContent = "errore durante il controllo.";
+      }
+      chk.disabled = false;
+    });
+    clr.addEventListener("click", async () => {
+      try {
+        await caches.delete("ss-manuale");
+        await SS.offline.clear();
+        // tenta anche le cache note del sito
+        try {
+          const keys = await caches.keys();
+          for (const k of keys) {
+            if (/^ss-.*-assets$/.test(k) || k === "ss-manuale") await caches.delete(k);
+          }
+        } catch {}
+        st.className = "rm-status";
+        st.textContent = "spazio liberato. per usare offline dovrai salvare di nuovo.";
+      } catch {
+        st.className = "rm-status rm-err";
+        st.textContent = "non sono riuscita a liberare lo spazio.";
+      }
+      paint();
+    });
+    box.append(go, chk, clr, st); root.append(box); paint();
   }
 
   function initContact(root) {
@@ -290,8 +388,7 @@
     if (unseen) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
     P.push(
       { id: "welcome", t: "★ benvenutx", h: () => `<p>questo è il tuo spazio: musica, foto, minigiochi, un diario privato, una wishlist di capi e qualche strumento utile.</p><p>tutto quello che scrivi, aggiungi o spunti resta salvato <b>sul tuo dispositivo</b>: non va online e non passa da solo da un telefono all'altro. se cambi telefono o cancelli i dati del browser lo perdi, per questo c'è il <b>💾 backup</b>.</p><p>questo tutorial dura un minuto: usa <b>AVANTI</b> / <b>INDIETRO</b> qui sotto. lo riapri quando vuoi dall'icona <b>read-me.exe</b>.</p>` },
-      { id: "move", t: "☰ come ci si muove", h: () => `<ul><li>in alto trovi le schede: <span class="rm-tag">HOME</span> <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>la barra <b>CHANNEL</b> sotto il titolo mostra la canzone: toccala per mettere play/pausa.</li>` + (has("styleFab") ? `<li>il bottone <b>✦ STYLE</b> sul lato apre la tua wishlist di capi.</li>` : "") + `<li>ovunque tocchi compaiono dei cuoricini ♥ (si possono spegnere da <b>⚙ impostazioni</b>).</li><li>i bottoni <b>+</b> aprono i moduli per aggiungere cose, e si richiudono col +.</li><li>l'icona read-me.exe si nasconde mentre scorri e torna quando ti fermi.</li></ul>` },
-      { id: "home", t: "♥ HOME", h: () => `<p>la lettera si apre e si chiude col bottone <b>apri / chiudi</b>.</p>` + (has("cookieBtn") ? `<p>sotto c'è il <b>biscotto della fortuna</b>: uno nuovo ogni giorno, toccalo per aprirlo 🥠</p>` : "") + (has("dmFab") || has("dailyMemePanel") ? `<p>c'è anche il bottone <b>daily meme</b>: ti fa vedere il meme del giorno, con audio e descrizione.</p>` : "") },
+      { id: "move", t: "☰ come ci si muove", h: () => `<ul><li>in alto trovi le schede: <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>la barra <b>CHANNEL</b> sotto il titolo mostra la canzone: toccala per mettere play/pausa.</li>` + (has("styleFab") ? `<li>il bottone <b>✦ STYLE</b> sul lato apre la tua wishlist di capi.</li>` : "") + `<li>ovunque tocchi compaiono dei cuoricini ♥ (si possono spegnere da <b>⚙ impostazioni</b>).</li><li>i bottoni <b>+</b> aprono i moduli per aggiungere cose, e si richiudono col +.</li><li>l'icona read-me.exe si nasconde mentre scorri e torna quando ti fermi.</li></ul>` },
       { id: "mp3", t: "♫ MP3 e MEMORIES", h: () => `<p><b>MP3</b>: scegli un brano dalla lista, usa PREV / PLAY / NEXT e la barra per spostarti nel pezzo. col <b>+</b> aggiungi un tuo mp3 con titolo e copertina (anche una GIF).</p><p><b>MEMORIES</b>: sono le gallerie foto. tocca una galleria per vederla a schermo intero, scorri con le frecce o con lo swipe. col <b>+</b> ne crei una nuova, e dentro la galleria il <b>+</b> serve a modificarla, aggiungere foto o associare una canzone.</p>` },
       { id: "games", t: "XD GAMES", h: () => `<p>in alto scegli il gioco con i bottoni della scheda <span class="rm-tag">GAMES</span>.</p><ul><li><b>pac-man</b>: premi PLAY, muoviti con le frecce, i pulsanti o lo swipe sullo schermo.</li><li><b>bolle</b>: tocca o trascina il dito sul bubble wrap. antistress.</li><li>gli altri giochi si giocano toccando direttamente lo schermo.</li></ul>` },
       { id: "diary", t: "✎ DIARY", h: () => `<ul><li>scegli il <b>mood</b>, scrivi (il titolo è facoltativo) e premi <b>salva nota</b>.</li><li>non sai cosa scrivere? premi <b>✦ spunto</b>.</li><li>puoi cercare, filtrare per mood, mettere le note tra le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il testo se qualcuno guarda.</li><li><b>esporta .txt</b> scarica tutto il diario come file di testo.</li><li>puoi chiudere il diario con un <b>PIN</b> (pagina <b>🔒 PIN diario</b>).</li></ul>` },
@@ -313,7 +410,6 @@
     }
     P.push({ id: "backup", t: "💾 backup", h: () => `<p>i tuoi dati stanno solo su questo dispositivo. con il backup crei un file da tenere al sicuro (in iCloud, Drive, o mandandotelo): serve se cambi telefono o se il browser cancella i dati.</p><p><b>esporta</b> salva tutto quello che hai nel sito: diario, todo, sites, wishlist style, gallerie, brani e foto aggiunti, impostazioni e PIN. a fine export ti elenca cosa ha salvato, così controlli che ci sia tutto. <b>importa</b> rimette i dati e sovrascrive quelli attuali.</p><p class="rm-note">fai il backup dallo stesso posto in cui usi il sito: su iPhone e iPad Safari e l'icona sulla Home hanno dati separati. se hai tante foto e mp3 il file può pesare parecchio.</p>`, init: initBackup });
     if (!unseen && SS && (SITE.changelog || []).length) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
-    P.push({ id: "last", t: "☆ ultime cose", h: () => `<p>nel sito ci sono dei <b>segreti nascosti</b>... prova a toccare tante volte, di fila, le cose in alto vicino al titolo ★</p><p>buon divertimento ♥</p>` });
     return P;
   }
 
