@@ -93,11 +93,7 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
       canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error("blob error"))),
-        "image/jpeg",
-        quality
-      );
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob error"))), "image/jpeg", quality);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -119,7 +115,7 @@ const DEFAULT_STYLE = {
   primaryColor: "#a98bec",
   secondaryColor: "#22b3a0",
   bgMode: "image",
-  bgRef: ""
+  bgRef: "",
 };
 
 const lockScreen = document.getElementById("lockScreen");
@@ -164,7 +160,9 @@ let livePreviewObjectUrl = "";
 
 function setLivePreviewObjectUrl(nextUrl) {
   if (livePreviewObjectUrl && livePreviewObjectUrl !== nextUrl) {
-    try { URL.revokeObjectURL(livePreviewObjectUrl); } catch {}
+    try {
+      URL.revokeObjectURL(livePreviewObjectUrl);
+    } catch {}
   }
   livePreviewObjectUrl = nextUrl || "";
 }
@@ -256,7 +254,8 @@ function previewSetupStyleLive() {
 }
 
 function cyrb53Hash(str) {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57;
   for (let i = 0; i < str.length; i++) {
     const ch = str.charCodeAt(i);
     h1 = Math.imul(h1 ^ ch, 2654435761);
@@ -271,7 +270,9 @@ async function computePinHash(salt, pinValue) {
   const payload = `${salt}:${pinValue}`;
   if (window.crypto && window.crypto.subtle && window.isSecureContext !== false) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   }
   return cyrb53Hash(payload);
 }
@@ -325,7 +326,9 @@ async function tryUnlock() {
   if (await verifySavedPin(val)) {
     clearTimeout(bakaTimer);
     if (bakaFlash) bakaFlash.classList.remove("show");
-    try { sessionStorage.setItem(SESSION_UNLOCK_KEY, "1"); } catch {}
+    try {
+      sessionStorage.setItem(SESSION_UNLOCK_KEY, "1");
+    } catch {}
     applyUnlockedState();
   } else {
     secretCodeInput.value = "";
@@ -375,7 +378,7 @@ saveSetupBtn?.addEventListener("click", async () => {
       primaryColor: setupColor1?.value || DEFAULT_STYLE.primaryColor,
       secondaryColor: setupColor2?.value || DEFAULT_STYLE.secondaryColor,
       bgMode,
-      bgRef
+      bgRef,
     };
 
     const savedStyleOk = lsSet(STYLE_KEY, nextStyle);
@@ -386,7 +389,9 @@ saveSetupBtn?.addEventListener("click", async () => {
     }
 
     await applyStyleConfig(nextStyle);
-    try { sessionStorage.setItem(SESSION_UNLOCK_KEY, "1"); } catch {}
+    try {
+      sessionStorage.setItem(SESSION_UNLOCK_KEY, "1");
+    } catch {}
     applyUnlockedState();
   } catch (err) {
     console.error("Errore salvataggio setup:", err);
@@ -443,7 +448,7 @@ saveStylePrefBtn?.addEventListener("click", async () => {
     primaryColor: prefColor1?.value || DEFAULT_STYLE.primaryColor,
     secondaryColor: prefColor2?.value || DEFAULT_STYLE.secondaryColor,
     bgMode,
-    bgRef
+    bgRef,
   };
 
   lsSet(STYLE_KEY, updated);
@@ -506,7 +511,7 @@ changePinBtn?.addEventListener("click", async () => {
     memories: "GALLERY.DIR",
     arcade: "ARCADE.ROM",
     diary: "DIARY.LOG",
-    box: "TOOLBOX.DIR"
+    box: "TOOLBOX.DIR",
   };
 
   if (!tabButtons.length || !panels.length) return;
@@ -584,7 +589,6 @@ changePinBtn?.addEventListener("click", async () => {
   // 3. Sottotab di ARCADE (PAC-MAN, TAMAGOTCHI, GIOCHI EXTRA)
   const gameButtons = Array.from(document.querySelectorAll(".arcade-switcher [data-game]"));
   const gameBoxes = Array.from(document.querySelectorAll("#tab-arcade .game-box"));
-  const backToGamesBtn = document.getElementById("backToGamesBtn");
 
   function activateGame(gameName) {
     if (!gameName) return;
@@ -609,39 +613,38 @@ changePinBtn?.addEventListener("click", async () => {
     });
   });
 
-  const extraFrame = document.getElementById("extraFrame");
+  (() => {
+    const backBtn = document.getElementById("backToGamesBtn");
+    const extraFrame = document.getElementById("extraFrame");
+    if (!backBtn || !extraFrame) return;
 
-(() => {
-  const backBtn = document.getElementById("backToGamesBtn");
-  const extraFrame = document.getElementById("extraFrame");
-  if (!backBtn || !extraFrame) return;
+    // Rimuove eventuali listener vecchi sostituendo il bottone
+    const freshBtn = backBtn.cloneNode(true);
+    backBtn.replaceWith(freshBtn);
 
-  // Rimuove eventuali listener vecchi sostituendo il bottone
-  const freshBtn = backBtn.cloneNode(true);
-  backBtn.replaceWith(freshBtn);
+    freshBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      try {
+        extraFrame.contentWindow.postMessage({ type: "reset-extra-home" }, "*");
+      } catch {}
 
-  freshBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    try {
-      extraFrame.contentWindow.postMessage({ type: "reset-extra-home" }, "*");
-    } catch {}
-
-    try {
-      const win = extraFrame.contentWindow;
-      const baseSrc = extraFrame.getAttribute("src") || "games/index.html";
-      if (win && win.location && win.location.origin === window.location.origin) {
-        win.location.replace(baseSrc);
-      } else {
-        extraFrame.src = baseSrc;
+      try {
+        const win = extraFrame.contentWindow;
+        const baseSrc = extraFrame.getAttribute("src") || "games/index.html";
+        if (win && win.location && win.location.origin === window.location.origin) {
+          win.location.replace(baseSrc);
+        } else {
+          extraFrame.src = baseSrc;
+        }
+      } catch {
+        extraFrame.src = "games/index.html";
       }
-    } catch {
-      extraFrame.src = "games/index.html";
-    }
-  });
-})();
+    });
+  })();
 
   if (gameButtons.length && gameBoxes.length) {
-    const currentGame = gameButtons.find((b) => b.classList.contains("active-sub"))?.getAttribute("data-game") || "pacman";
+    const currentGame =
+      gameButtons.find((b) => b.classList.contains("active-sub"))?.getAttribute("data-game") || "pacman";
     activateGame(currentGame);
   }
 })();
@@ -763,7 +766,7 @@ changePinBtn?.addEventListener("click", async () => {
       id: Date.now().toString(36),
       title: title || url,
       url,
-      note
+      note,
     });
     savePlaces();
     renderPlaces();
@@ -790,7 +793,7 @@ function clampPos(left, top) {
   const maxTop = Math.max(6, window.innerHeight - h - 6);
   return {
     left: Math.min(maxLeft, Math.max(6, left)),
-    top: Math.min(maxTop, Math.max(6, top))
+    top: Math.min(maxTop, Math.max(6, top)),
   };
 }
 
@@ -802,7 +805,9 @@ function setBoxPosition(left, top, save = true) {
   boxEl.style.right = "auto";
   boxEl.style.bottom = "auto";
   if (save) {
-    try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch {}
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify(pos));
+    } catch {}
   }
 }
 
@@ -829,10 +834,12 @@ boxEl?.addEventListener("pointerdown", (e) => {
     startX: e.clientX,
     startY: e.clientY,
     origLeft: rect.left,
-    origTop: rect.top
+    origTop: rect.top,
   };
   boxEl.classList.add("dragging");
-  try { boxEl.setPointerCapture(e.pointerId); } catch {}
+  try {
+    boxEl.setPointerCapture(e.pointerId);
+  } catch {}
   e.preventDefault();
 });
 
@@ -864,8 +871,8 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       date: "",
       desc: "galleria personale",
       trackId: "",
-      photos: ["assets/foto/sfondo.jpg"]
-    }
+      photos: ["assets/foto/sfondo.jpg"],
+    },
   ];
 
   const plusBtn = document.getElementById("galleryPlusBtn");
@@ -924,7 +931,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
 
   function revokeUrls() {
     galleryObjectUrls.forEach((u) => {
-      try { URL.revokeObjectURL(u); } catch {}
+      try {
+        URL.revokeObjectURL(u);
+      } catch {}
     });
     galleryObjectUrls = [];
   }
@@ -944,9 +953,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     if (!fileList || !fileList.length) return refs;
     for (const file of Array.from(fileList)) {
       if (typeof storeBlob === "function") {
-        const blob = typeof fileToImageBlob === "function"
-          ? await fileToImageBlob(file, 1600, 0.85)
-          : file;
+        const blob = typeof fileToImageBlob === "function" ? await fileToImageBlob(file, 1600, 0.85) : file;
         refs.push(await storeBlob("gal", blob));
       } else {
         const dataUrl = await new Promise((resolve) => {
@@ -1090,7 +1097,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       date,
       desc,
       trackId,
-      photos: photos.length ? photos : ["assets/foto/sfondo.jpg"]
+      photos: photos.length ? photos : ["assets/foto/sfondo.jpg"],
     });
 
     saveGalleries();
@@ -1132,18 +1139,26 @@ boxEl?.addEventListener("pointercancel", stopDrag);
   });
 
   let touchStartX = null;
-  modalPhoto?.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
-  }, { passive: true });
-  modalPhoto?.addEventListener("touchend", async (e) => {
-    if (touchStartX == null || !e.changedTouches.length) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    touchStartX = null;
-    if (Math.abs(dx) > 45) {
-      activePhotoIdx += dx < 0 ? 1 : -1;
-      await updateModalPhoto();
-    }
-  }, { passive: true });
+  modalPhoto?.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+    },
+    { passive: true },
+  );
+  modalPhoto?.addEventListener(
+    "touchend",
+    async (e) => {
+      if (touchStartX == null || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 45) {
+        activePhotoIdx += dx < 0 ? 1 : -1;
+        await updateModalPhoto();
+      }
+    },
+    { passive: true },
+  );
 
   editToggleBtn?.addEventListener("click", () => {
     if (!editPanel) return;
@@ -1217,8 +1232,8 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       title: "track 01",
       artist: "soft.signal",
       src: "assets/mp3/track1.mp3",
-      cover: "assets/foto/cover1.gif"
-    }
+      cover: "assets/foto/cover1.gif",
+    },
   ];
 
   const audio = document.getElementById("audioPlayer");
@@ -1270,7 +1285,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
 
   function revokeTempUrls() {
     activeObjectUrls.forEach((u) => {
-      try { URL.revokeObjectURL(u); } catch {}
+      try {
+        URL.revokeObjectURL(u);
+      } catch {}
     });
     activeObjectUrls = [];
   }
@@ -1288,9 +1305,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
   async function storeMediaFile(file, prefix, isImage = false) {
     if (!file) return "";
     if (typeof storeBlob === "function") {
-      const blob = isImage && typeof fileToImageBlob === "function"
-        ? await fileToImageBlob(file, 900, 0.85)
-        : file;
+      const blob = isImage && typeof fileToImageBlob === "function" ? await fileToImageBlob(file, 900, 0.85) : file;
       return await storeBlob(prefix, blob);
     }
     return await new Promise((resolve) => {
@@ -1370,7 +1385,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       delBtn.className = "delete-note-btn";
       delBtn.textContent = "✕";
       delBtn.setAttribute("aria-label", "Elimina brano");
-     const confirmModal = document.getElementById("songConfirmModal");
+      const confirmModal = document.getElementById("songConfirmModal");
       const confirmText = document.getElementById("songConfirmText");
       const confirmYesBtn = document.getElementById("songConfirmYesBtn");
       const confirmNoBtn = document.getElementById("songConfirmNoBtn");
@@ -1384,9 +1399,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
           }
 
           if (confirmText) {
-            confirmText.textContent = trackTitle
-              ? `sicuro???? eliminare "${trackTitle}"?`
-              : "sicuro????";
+            confirmText.textContent = trackTitle ? `sicuro???? eliminare "${trackTitle}"?` : "sicuro????";
           }
 
           confirmModal.classList.remove("hidden");
@@ -1454,7 +1467,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       return;
     }
     if (audio.paused) {
-      try { await audio.play(); } catch {}
+      try {
+        await audio.play();
+      } catch {}
     } else {
       audio.pause();
     }
@@ -1482,7 +1497,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     }
   });
 
-  seekEl?.addEventListener("pointerdown", () => { isSeeking = true; });
+  seekEl?.addEventListener("pointerdown", () => {
+    isSeeking = true;
+  });
   seekEl?.addEventListener("input", () => {
     if (curTimeEl) curTimeEl.textContent = fmtTime(parseFloat(seekEl.value) || 0);
   });
@@ -1493,7 +1510,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     }
     isSeeking = false;
   });
-  window.addEventListener("pointerup", () => { isSeeking = false; });
+  window.addEventListener("pointerup", () => {
+    isSeeking = false;
+  });
 
   addTrackBtn?.addEventListener("click", async () => {
     const audioFile = fileInput?.files?.[0];
@@ -1519,7 +1538,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
         title,
         artist,
         src: srcRef,
-        cover: coverRef || "assets/foto/cover1.gif"
+        cover: coverRef || "assets/foto/cover1.gif",
       });
 
       currentIndex = tracks.length - 1;
