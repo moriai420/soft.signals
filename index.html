@@ -17,10 +17,10 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" id="appleAppTitle" content="SOFT.SIGNAL" />
     <link rel="manifest" id="appManifestLink" href="manifest.json" />
-    <link rel="apple-touch-icon" href="assets/foto/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="assets/foto/icon-192.png?v=7" />
     <link rel="stylesheet" href="style_mori.css" />
-    <link rel="stylesheet" href="readme/readme_mori.css?v=6" />
-    <link rel="stylesheet" href="extras/extras.css?v=6" />
+    <link rel="stylesheet" href="readme/readme_mori.css?v=7" />
+    <link rel="stylesheet" href="extras/extras.css?v=7" />
   
     <style id="settings-gear-css">
       .gear-btn {
@@ -254,15 +254,6 @@
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <button type="button" id="changePinBtn" class="retro-btn pink-accent" style="flex: 1">AGGIORNA PIN</button>
             <button type="button" id="resetPinBtn" class="retro-btn small-btn" style="flex: 1">RESET PIN</button>
-          </div>
-
-          <hr class="box-sep" />
-
-          <div class="add-panel-title">☁ OFFLINE</div>
-          <p id="offlineStatusText" class="helper-text" style="margin: 0">stato: —</p>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="saveOfflineBtn" class="retro-btn green-accent" style="flex: 1">SALVA OFFLINE</button>
-            <button type="button" id="checkOfflineBtn" class="retro-btn" style="flex: 1">CONTROLLA</button>
           </div>
 
           <hr class="box-sep" />
@@ -977,9 +968,9 @@
 
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="config.js"></script>
-    <script src="site-config.js?v=6"></script>
-    <script src="extras/extras.js?v=6"></script>
-    <script src="readme/readme.js?v=6"></script>
+    <script src="site-config.js?v=7"></script>
+    <script src="extras/extras.js?v=7"></script>
+    <script src="readme/readme.js?v=7"></script>
     <script src="diario-foto.js"></script>
     <script src="app.js"></script>
     <script src="suonerie.js"></script>
@@ -1856,7 +1847,7 @@
             acts.append(editBtn, delBtn);
             foot.append(wc, acts);
             card.append(foot);
-            entriesEl.append(card);
+            entriesEl.appendChild(card);
           });
         }
 
@@ -1936,35 +1927,28 @@
         </div>
       </div>
     </div>
-    <!-- OFFLINE: registra il service worker e mostra stato -->
+
+    <!-- PULIZIA CACHE VECCHIE + PROTEZIONE DATI -->
     <script>
-      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-        navigator.serviceWorker
-          .register("sw.js")
-          .then(() => navigator.serviceWorker.ready)
-          .then((reg) => {
-            setTimeout(() => {
-              if (!reg.active) return;
-              const ch = new MessageChannel();
-              ch.port1.onmessage = (e) => {
-                const missing = Array.isArray(e.data) ? e.data : [];
-                const box = document.createElement("div");
-                box.textContent = missing.length
-                  ? "offline: mancano " + missing.slice(0, 6).join(", ") + (missing.length > 6 ? "…" : "")
-                  : "✓ pronto offline";
-                box.style.cssText =
-                  "position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;padding:8px 10px;background:#3b2f63;color:#fff;border-radius:6px;font:12px monospace;text-align:center;overflow-wrap:anywhere";
-                box.onclick = () => box.remove();
-                document.body.append(box);
-                setTimeout(() => box.remove(), missing.length ? 8000 : 4000);
-              };
-              try {
-                reg.active.postMessage("check", [ch.port2]);
-              } catch {}
-            }, 1200);
-          })
-          .catch(() => {});
-      }
+      (() => {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistrations().then((regs) => {
+            regs.forEach((r) => r.unregister().catch(() => {}));
+          }).catch(() => {});
+        }
+        if ("caches" in window) {
+          caches.keys().then((keys) => {
+            keys.forEach((k) => {
+              if (/^(ss-|ss-manuale|soft-signal)/i.test(k)) {
+                caches.delete(k).catch(() => {});
+              }
+            });
+          }).catch(() => {});
+        }
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      })();
     </script>
   </body>
 </html>

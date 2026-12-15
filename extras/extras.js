@@ -1,5 +1,5 @@
 // EXTRAS // logica comune a tutti i siti: impostazioni (tema, testo grande, meno animazioni, suoni),
-// PIN del diario, uso offline, "scrivimi", novità. Si configura da site-config.js (window.SITE).
+// PIN del diario, "scrivimi", novità. Si configura da site-config.js (window.SITE).
 // Espone window.SS, usato da readme/readme.js per disegnare le pagine.
 (() => {
   "use strict";
@@ -198,50 +198,6 @@
     return { sync, unlockNow() { unlocked = true; sync(); } };
   }
 
-  /* ================= OFFLINE ================= */
-  const ASSETS_CACHE = "ss-" + (SITE.id || "site") + "-assets";
-  const offline = {
-    supported: () => "serviceWorker" in navigator && "caches" in window && /^https?:$/.test(location.protocol),
-    async count() { try { return (await (await caches.open(ASSETS_CACHE)).keys()).length; } catch { return 0; } },
-    async usage() { try { return (await navigator.storage.estimate()).usage || 0; } catch { return 0; } },
-    async save(onProgress) {
-      try { await navigator.serviceWorker.register("sw.js"); } catch {}
-      const reg = await navigator.serviceWorker.ready;
-      if (!reg.active) throw new Error("sw");
-      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
-      const raw = (SITE.offlineAssets || []).slice();
-      // aggiungi anche css/js della pagina corrente
-      try {
-        document.querySelectorAll('link[rel="stylesheet"], script[src]').forEach((node) => {
-          const href = node.getAttribute("href") || node.getAttribute("src");
-          if (href && !/^https?:/i.test(href) && !href.startsWith("//") && !href.startsWith("data:")) {
-            raw.push(href.split("?")[0]);
-          }
-        });
-      } catch {}
-      const urls = Array.from(new Set(raw.map((u) => {
-        try { return new URL(u, location.href).href; } catch { return u; }
-      })));
-      if (!urls.length) return { type: "done", done: 0, total: 0, failed: 0 };
-      return new Promise((res, rej) => {
-        const ch = new MessageChannel();
-        const t = setTimeout(() => rej(new Error("timeout")), 10 * 60 * 1000);
-        ch.port1.onmessage = (e) => {
-          const d = e.data || {};
-          if (d.type === "progress" && onProgress) onProgress(d.done, d.total, d.failed);
-          if (d.type === "done") { clearTimeout(t); res(d); }
-        };
-        try {
-          reg.active.postMessage({ type: "cache-urls", urls }, [ch.port2]);
-        } catch (err) {
-          clearTimeout(t);
-          rej(err);
-        }
-      });
-    },
-    async clear() { try { await caches.delete(ASSETS_CACHE); } catch {} },
-  };
-
   /* ================= SCRIVIMI ================= */
   const contact = {
     cfg: () => SITE.contact || {},
@@ -262,7 +218,7 @@
     entries(n = 3) { return (SITE.changelog || []).slice().sort((a, b) => b.v - a.v).slice(0, n); },
   };
 
-  const SS = { site: SITE, settings, pin, offline, contact, news, lock: null };
+  const SS = { site: SITE, settings, pin, contact, news, lock: null };
   window.SS = SS;
   const boot = () => { SS.lock = initLock(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

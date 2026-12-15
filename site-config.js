@@ -28,7 +28,7 @@ window.SITE = {
       v: 2,
       date: "11/12/2026",
       items: [
-        "impostazioni unificate sotto la rotellina (stile, pin, offline, backup, gif)",
+        "impostazioni unificate sotto la rotellina (stile, pin, backup, gif)",
         "orologio live, nome PWA dinamico nome's, colori giochi dallo stile utente"
       ]
     }
@@ -59,31 +59,5 @@ window.SITE = {
     }
   ],
 
-  memories: [],
-
-  offlineAssets: [
-    "./",
-    "index.html",
-    "app.js",
-    "site-config.js",
-    "diario-foto.js",
-    "suonerie.js",
-    "style_mori.css",
-    "manifest.json",
-    "manifest_mori.json",
-    "extras/extras.js",
-    "extras/extras.css",
-    "extras.js",
-    "extras.css",
-    "readme/readme.js",
-    "readme/readme_mori.css",
-    "assets/foto/icon-192.png",
-    "assets/foto/icon-512.png",
-    "assets/foto/icona-sito.gif",
-    "assets/foto/sfondo.jpg",
-    "assets/foto/cover1.gif",
-    "assets/foto/cover1.jpg",
-    "assets/mp3/track1.mp3",
-    "assets/audio/canzone1.mp3"
-  ]
+  memories: []
 };

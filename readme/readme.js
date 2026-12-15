@@ -1,5 +1,5 @@
 // READ-ME.EXE: icona in basso a sinistra con il tutorial e gli strumenti del sito.
-// Pagine: tutorial, novità, impostazioni, PIN diario, offline, scrivimi, backup.
+// Pagine: tutorial, novità, impostazioni, PIN diario, scrivimi, backup.
 // Si configura da site-config.js (window.SITE) e usa extras/extras.js (window.SS).
 // File condiviso da tutti i siti: per toglierlo basta cancellare readme/ e le righe in index.html.
 (() => {
@@ -11,7 +11,6 @@
   const PREFIXES = (SITE.storagePrefixes && SITE.storagePrefixes.length ? SITE.storagePrefixes : ["nfc_"]).slice();
   const EXTRA_KEYS = ["rm_settings_v1"];
   const DB_NAMES = SITE.dbNames || [];
-  const DB_OK = /nfc|diar|foto|blob/i;
   // BACKUP TOTALE: salva TUTTE le chiavi del sito, tranne quelle tecniche qui sotto.
   // Cosi' una sezione nuova (con qualsiasi nome di chiave) finisce nel backup senza toccare la config.
   const SKIP = [/^g_state$/, /^_grecaptcha/, /^rm_seen/, /^firebase:/, /^loglevel/];
@@ -59,7 +58,7 @@
     const out = new Set(DB_NAMES);
     try {
       if (window.indexedDB && indexedDB.databases) {
-        for (const d of await indexedDB.databases()) if (d.name && true) out.add(d.name);
+        for (const d of await indexedDB.databases()) if (d.name) out.add(d.name);
       }
     } catch {}
     if (!out.size) out.add("nfc_blobs_v1");
@@ -192,7 +191,7 @@
     });
   }
 
-  /* ================= PAGINE EXTRA (impostazioni, PIN, offline, scrivimi) ================= */
+  /* ================= PAGINE EXTRA (impostazioni, scrivimi) ================= */
   const seg = (opts, current, onChange) => {
     const w = el("div", "rm-seg");
     opts.forEach((o) => {
@@ -217,136 +216,6 @@
     box.append(row("meno animazioni", toggle(S.calm, (v) => SS.settings.set("calm", v))));
     box.append(row("suoni e vibrazione", toggle(S.sound, (v) => SS.settings.set("sound", v))));
     root.append(box);
-  }
-
-
-  function initOffline(root) {
-    const box = el("div", "rm-actions");
-    const st = el("p", "rm-status"); st.setAttribute("role", "status");
-    if (!SS || !SS.offline || !SS.offline.supported()) {
-      st.textContent = "l'uso offline non è disponibile qui (serve il sito su https o localhost, e un browser recente).";
-      root.append(st);
-      return;
-    }
-    const go = el("button", "rm-btn rm-accent rm-wide", "⬇ SALVA TUTTO OFFLINE"); go.type = "button";
-    const chk = el("button", "rm-btn rm-wide", "CONTROLLA STATO"); chk.type = "button";
-    const clr = el("button", "rm-btn rm-wide", "LIBERA SPAZIO"); clr.type = "button";
-    const paint = async () => {
-      try {
-        const n = await SS.offline.count();
-        const u = await SS.offline.usage();
-        st.className = "rm-status";
-        st.textContent = n
-          ? `salvati sul dispositivo: ${n} file (circa ${mb(u)} MB).`
-          : "ancora nessun file salvato per l'uso offline. premi SALVA TUTTO OFFLINE.";
-      } catch {
-        st.className = "rm-status";
-        st.textContent = "non riesco a leggere la cache offline.";
-      }
-    };
-    go.addEventListener("click", async () => {
-      if (go.disabled) return;
-      go.disabled = true;
-      chk.disabled = true;
-      st.className = "rm-status";
-      st.textContent = "preparo il service worker...";
-      try {
-        // assicurati che il SW sia registrato e attivo
-        if ("serviceWorker" in navigator) {
-          try { await navigator.serviceWorker.register("sw.js"); } catch {}
-          await navigator.serviceWorker.ready;
-        }
-        st.textContent = "scarico i file offline... 0%";
-        const result = await SS.offline.save((done, total, failed) => {
-          const pct = total ? Math.round((done / total) * 100) : 0;
-          st.textContent = `scarico... ${pct}% (${done}/${total}` + (failed ? `, falliti ${failed}` : "") + ")";
-        });
-        const failed = (result && result.failed) || 0;
-        const total = (result && result.total) || 0;
-        const ok = Math.max(0, total - failed);
-        if (!total) {
-          st.className = "rm-status rm-err";
-          st.textContent = "nessun file in lista (controlla offlineAssets in site-config.js).";
-        } else if (failed) {
-          st.className = "rm-status";
-          st.textContent = `salvati ${ok}/${total} file. alcuni non trovati sul server (${failed}). puoi comunque usare offline quello che c'è.`;
-        } else {
-          st.className = "rm-status rm-ok";
-          st.textContent = `✓ salvati ${total} file offline. ora puoi chiudere la rete e riaprire il sito.`;
-        }
-        // aggiorna conteggio reale dalla cache del SW
-        setTimeout(paint, 400);
-      } catch (err) {
-        console.error(err);
-        st.className = "rm-status rm-err";
-        const msg = (err && err.message) || "";
-        if (/timeout/i.test(msg)) st.textContent = "timeout: la rete è lenta o il service worker non risponde. ricarica e riprova online.";
-        else if (/sw/i.test(msg)) st.textContent = "service worker non attivo. ricarica la pagina su https (o localhost) e riprova.";
-        else st.textContent = "non sono riuscita a salvare. riprova con il sito aperto online.";
-      }
-      go.disabled = false;
-      chk.disabled = false;
-    });
-    chk.addEventListener("click", async () => {
-      chk.disabled = true;
-      st.className = "rm-status";
-      st.textContent = "controllo...";
-      try {
-        await paint();
-        const files = ((window.SITE && window.SITE.offlineAssets) || []).slice();
-        if (!files.length) {
-          st.textContent = "lista offlineAssets vuota.";
-        } else if ("serviceWorker" in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          if (reg && reg.active) {
-            const missing = await new Promise((resolve) => {
-              const ch = new MessageChannel();
-              const t = setTimeout(() => resolve(null), 6000);
-              ch.port1.onmessage = (e) => { clearTimeout(t); resolve(Array.isArray(e.data) ? e.data : []); };
-              try { reg.active.postMessage({ type: "check", urls: files }, [ch.port2]); }
-              catch { clearTimeout(t); resolve(null); }
-            });
-            if (missing === null) {
-              st.textContent = "nessuna risposta dal service worker — ricarica e riprova.";
-            } else if (!missing.length) {
-              st.className = "rm-status rm-ok";
-              st.textContent = "✓ tutti i file della lista sono in cache offline.";
-            } else {
-              st.textContent = `mancano ${missing.length} file: ` + missing.slice(0, 6).join(", ") + (missing.length > 6 ? "…" : "");
-            }
-          } else {
-            await paint();
-          }
-        } else {
-          await paint();
-        }
-      } catch (err) {
-        console.error(err);
-        st.className = "rm-status rm-err";
-        st.textContent = "errore durante il controllo.";
-      }
-      chk.disabled = false;
-    });
-    clr.addEventListener("click", async () => {
-      try {
-        await caches.delete("ss-manuale");
-        await SS.offline.clear();
-        // tenta anche le cache note del sito
-        try {
-          const keys = await caches.keys();
-          for (const k of keys) {
-            if (/^ss-.*-assets$/.test(k) || k === "ss-manuale") await caches.delete(k);
-          }
-        } catch {}
-        st.className = "rm-status";
-        st.textContent = "spazio liberato. per usare offline dovrai salvare di nuovo.";
-      } catch {
-        st.className = "rm-status rm-err";
-        st.textContent = "non sono riuscita a liberare lo spazio.";
-      }
-      paint();
-    });
-    box.append(go, chk, clr, st); root.append(box); paint();
   }
 
   function initContact(root) {
@@ -374,7 +243,7 @@
     const ios = `<p><b>iPhone / iPad (Safari)</b></p><ol><li>apri il sito in <b>Safari</b> (non dentro un'altra app).</li><li>tocca <b>Condividi</b> (il quadrato con la freccia in su: su iPhone è in basso, su iPad in alto a destra).</li><li>scorri e tocca <b>Aggiungi alla schermata Home</b>.</li><li>tocca <b>Aggiungi</b>. l'icona compare tra le tue app.</li></ol>`;
     const and = `<p><b>Android (Chrome)</b></p><ol><li>apri il sito con <b>Chrome</b>.</li><li>tocca i <b>tre puntini</b> in alto a destra.</li><li>scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>) e conferma.</li></ol>`;
     return `<p>così il sito si apre a schermo intero, come un'app, con la sua icona nella schermata Home.</p>` + (isAndroid ? and + ios : ios + and)
-      + `<p class="rm-note">su iPhone/iPad aiuta anche a non perdere i dati salvati. dopo l'installazione, apri sempre il sito da quell'icona.</p>`;
+      + `<p class="rm-note">su iPhone/iPad è la protezione vera per non far cancellare i dati salvati dal browser. dopo l'installazione, apri sempre il sito da quell'icona e ricorda che il backup resta il salvagente.</p>`;
   };
   const newsHtml = () => {
     const list = SS ? SS.news.entries(3) : [];
@@ -391,7 +260,7 @@
       { id: "move", t: "☰ come ci si muove", h: () => `<ul><li>in alto trovi le schede: <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>la barra <b>CHANNEL</b> sotto il titolo mostra la canzone: toccala per mettere play/pausa.</li>` + (has("styleFab") ? `<li>il bottone <b>✦ STYLE</b> sul lato apre la tua wishlist di capi.</li>` : "") + `<li>ovunque tocchi compaiono dei cuoricini ♥ (si possono spegnere da <b>⚙ impostazioni</b>).</li><li>i bottoni <b>+</b> aprono i moduli per aggiungere cose, e si richiudono col +.</li><li>l'icona read-me.exe si nasconde mentre scorri e torna quando ti fermi.</li></ul>` },
       { id: "mp3", t: "♫ MP3 e MEMORIES", h: () => `<p><b>MP3</b>: scegli un brano dalla lista, usa PREV / PLAY / NEXT e la barra per spostarti nel pezzo. col <b>+</b> aggiungi un tuo mp3 con titolo e copertina (anche una GIF).</p><p><b>MEMORIES</b>: sono le gallerie foto. tocca una galleria per vederla a schermo intero, scorri con le frecce o con lo swipe. col <b>+</b> ne crei una nuova, e dentro la galleria il <b>+</b> serve a modificarla, aggiungere foto o associare una canzone.</p>` },
       { id: "games", t: "XD GAMES", h: () => `<p>in alto scegli il gioco con i bottoni della scheda <span class="rm-tag">GAMES</span>.</p><ul><li><b>pac-man</b>: premi PLAY, muoviti con le frecce, i pulsanti o lo swipe sullo schermo.</li><li><b>bolle</b>: tocca o trascina il dito sul bubble wrap. antistress.</li><li>gli altri giochi si giocano toccando direttamente lo schermo.</li></ul>` },
-      { id: "diary", t: "✎ DIARY", h: () => `<ul><li>scegli il <b>mood</b>, scrivi (il titolo è facoltativo) e premi <b>salva nota</b>.</li><li>non sai cosa scrivere? premi <b>✦ spunto</b>.</li><li>puoi cercare, filtrare per mood, mettere le note tra le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il testo se qualcuno guarda.</li><li><b>esporta .txt</b> scarica tutto il diario come file di testo.</li><li>puoi chiudere il diario con un <b>PIN</b> (pagina <b>🔒 PIN diario</b>).</li></ul>` },
+      { id: "diary", t: "✎ DIARY", h: () => `<ul><li>scegli il <b>mood</b>, scrivi (il titolo è facoltativo) e premi <b>salva nota</b>.</li><li>non sai cosa scrivere? premi <b>✦ spunto</b>.</li><li>puoi cercare, filtrare per mood, mettere le note tra le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il testo se qualcuno guarda.</li><li><b>esporta .txt</b> scarica tutto il diario come file di testo.</li><li>puoi chiudere il diario con un <b>PIN</b> dalle impostazioni.</li></ul>` },
       { id: "box1", t: "✉ BOX: todo, luoghi e sites", h: () => `<p>la scheda <b>BOX</b> ha 4 sezioni: <span class="rm-tag">TODO</span> <span class="rm-tag">LUOGHI</span> <span class="rm-tag">SITES</span> <span class="rm-tag">SUONERIE</span></p><p><b>TODO</b>: appunti e cose da fare nella stessa lista. col <b>+</b> aggiungi un'attività, con data e ora se vuoi. <b>esporta calendario</b> crea un file .ics da aprire con Notion Calendar o Google Calendar.</p><p><b>LUOGHI</b>: le mappe con i posti da visitare.</p><p><b>SITES</b>: i tuoi siti preferiti. col <b>+</b> aggiungi nome e link, e come icona puoi lasciare quella automatica del sito, un'emoji o una tua immagine. tocca la card per aprirlo.</p>` },
       { id: "suonerie", t: "♪ BOX: suonerie", h: () => `<ol><li>premi <b>SCEGLI UN AUDIO</b> (va bene anche un video).</li><li>trascina la zona chiara sull'onda o usa gli slider <b>inizio</b> e <b>durata</b> (massimo 29 secondi).</li><li>premi <b>ANTEPRIMA</b> per ascoltare, poi <b>CREA SUONERIA</b>.</li><li>su iPhone usa <b>SALVA SU IPHONE</b> e segui i passaggi che compaiono (GarageBand → Condividi → Suoneria).</li></ol><p>puoi usare file audio che hai già (mp3, m4a, wav), note vocali o un video girato da te. se il formato non è supportato, usa <b>CONVERTI AUDIO</b> e riprova.</p>` },
       { id: "install", t: "📲 sulla schermata Home", h: installHtml }
@@ -403,7 +272,6 @@
     if (SS) {
       P.push(
         { id: "settings", t: "⚙ impostazioni", h: () => `<p>cambia l'aspetto del sito: <b>tema</b> (classico, notte, contrasto), <b>testo</b> (piccolo, normale, grande), <b>meno animazioni</b> e <b>suoni e vibrazione</b>.</p><p class="rm-note">vale solo su questo dispositivo, e finisce nel backup.</p>`, init: initSettings },
-        { id: "offline", t: "📴 uso offline", h: () => `<p>salva sul dispositivo foto, copertine e brani del sito, così funziona anche senza internet. serve farlo una volta, con la rete.</p><p class="rm-note">i file che aggiungi tu (mp3, foto) sono già sul dispositivo. su iPhone/iPad il browser può cancellare i dati dei siti che non apri per tanto tempo: l'icona sulla schermata Home aiuta.</p>`, init: initOffline },
         { id: "update", t: "🔄 se non si aggiorna", h: () => `<p>se dopo un aggiornamento vedi ancora la versione vecchia (succede soprattutto su iPhone e iPad):</p><ol><li>chiudi del tutto il sito, o l'app dalla Home (scorri verso l'alto dallo switcher).</li><li>riaprilo, aspetta qualche secondo e richiudilo.</li><li>riaprilo di nuovo: ora dovresti avere la versione nuova.</li></ol><p class="rm-note">il pallino rosso su read-me.exe ti avvisa quando c'è una novità. prima di cancellare i dati del sito fai sempre un 💾 backup.</p>` }
       );
       if (SS.contact.any()) P.push({ id: "contact", t: "✉ scrivimi", h: () => `<p>${esc((SS.contact.cfg().intro) || "vuoi dirmi qualcosa? scegli un messaggio o scrivine uno.")}</p>`, init: initContact });
