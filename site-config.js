@@ -13,23 +13,32 @@ window.SITE = {
     borderDark: "#3b2f63"
   },
 
-  version: 2,
+  version: 3,
   changelog: [
     {
       v: 1,
       date: "10/12/2026",
       items: [
-        "impostazione PIN personale al primo accesso e possibilità di cambiarlo",
-        "scelta iniziale di nome, due colori primari e sfondo",
-        "spazio personale con MP3, Memories, Games, Diary, Box"
+        "personal PIN on first launch, with option to change it later",
+        "initial name, two primary colors, and background setup",
+        "personal space with MP3, Memories, Games, Diary, Box"
       ]
     },
     {
       v: 2,
       date: "11/12/2026",
       items: [
-        "impostazioni unificate sotto la rotellina (stile, pin, backup, gif)",
-        "orologio live, nome PWA dinamico nome's, colori giochi dallo stile utente"
+        "unified settings under the gear (style, pin, backup, gif)",
+        "live clock, dynamic PWA name (name's), game colors from your style"
+      ]
+    },
+    {
+      v: 3,
+      date: "15/12/2026",
+      items: [
+        "★ menu: Home dashboard, Habits (streak tracker), Countdown",
+        "Home with greeting, mood, today's habits, next countdown, todos, latest note, now playing",
+        "diary upgrades: stats, tags, on this day, .txt export"
       ]
     }
   ],

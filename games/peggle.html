@@ -68,7 +68,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="bar"><span>PUNTI <b id="sc">0</b></span><span>LIV <b id="lv">1</b></span><span>PALLE <b id="bl">10</b></span><span>BEST <b id="hi">0</b></span></div>
+  <div class="bar"><span>SCORE <b id="sc">0</b></span><span>LVL <b id="lv">1</b></span><span>BALLS <b id="bl">10</b></span><span>BEST <b id="hi">0</b></span></div>
   <canvas id="c" width="360" height="540"></canvas>
 </div>
 <script>
@@ -124,13 +124,13 @@ function step(dt) {
   // palla ferma: sblocca
   if (Math.hypot(ball.vx, ball.vy) < 25) { ball.still += dt; if (ball.still > 1.1) { pegs.forEach((p) => { if (p.hit && !p.gone && Math.hypot(ball.x - p.x, ball.y - p.y) < 22) { p.gone = true; pop(p.x, p.y, "#fff"); } }); ball.vx += (Math.random() - 0.5) * 120; ball.vy -= 60; ball.still = 0; } } else ball.still = 0;
   // secchio
-  if (ball.y > H - 30 && ball.y < H - 10 && Math.abs(ball.x - bucket.x) < 34 && ball.vy > 0) { balls++; say("PALLA EXTRA!"); ball = null; endShot(true); return; }
+  if (ball.y > H - 30 && ball.y < H - 10 && Math.abs(ball.x - bucket.x) < 34 && ball.vy > 0) { balls++; say("EXTRA BALL!"); ball = null; endShot(true); return; }
   if (ball.y > H + 20) { ball = null; endShot(false); }
 }
 function endShot() {
   pegs.forEach((p) => { if (p.hit && !p.gone) { p.gone = true; pop(p.x, p.y, p.o ? "#c3a8f5" : "#ffffff"); } });
   if (shotPts && !msgT) say("+" + shotPts);
-  if (!pegs.some((p) => p.o && !p.gone)) { score += balls * 500; say("LIVELLO COMPLETO!"); level++; sync(); buildLevel(); return; }
+  if (!pegs.some((p) => p.o && !p.gone)) { score += balls * 500; say("LEVEL CLEAR!"); level++; sync(); buildLevel(); return; }
   if (balls <= 0) { state = "over"; if (score > hi) { hi = score; localStorage.setItem(HI_KEY, hi); } }
   sync();
 }
@@ -158,10 +158,10 @@ function draw() {
   g.textAlign = "center"; g.font = "bold 16px 'Space Mono',monospace";
   if (msgT > 0) { g.fillStyle = T.soft; g.fillText(msg, CX, 260); }
   g.font = "bold 11px 'Space Mono',monospace";
-  if (state === "play") { const left = pegs.filter((p) => p.o && !p.gone).length; g.fillStyle = T.soft; g.textAlign = "left"; g.fillText("SPECIALI: " + left, 8, 62); }
+  if (state === "play") { const left = pegs.filter((p) => p.o && !p.gone).length; g.fillStyle = T.soft; g.textAlign = "left"; g.fillText("SPECIAL: " + left, 8, 62); }
   g.textAlign = "center";
-  if (state === "title") { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, 190, W, 130); g.fillStyle = T.primary; g.font = "bold 28px 'Space Mono',monospace"; g.fillText("PEGGLE", CX, 230); g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace"; g.fillText("trascina per mirare, rilascia per sparare", CX, 262); g.fillText("elimina tutti i pioli speciali!", CX, 282); }
-  if (state === "over") { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, 190, W, 130); g.fillStyle = T.primary; g.font = "bold 24px 'Space Mono',monospace"; g.fillText("GAME OVER", CX, 235); g.fillStyle = "#ffffff"; g.font = "bold 12px 'Space Mono',monospace"; g.fillText("punti " + score + " - tocca per ripartire", CX, 270); }
+  if (state === "title") { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, 190, W, 130); g.fillStyle = T.primary; g.font = "bold 28px 'Space Mono',monospace"; g.fillText("PEGGLE", CX, 230); g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace"; g.fillText("drag to aim, release to shoot", CX, 262); g.fillText("clear all special pegs!", CX, 282); }
+  if (state === "over") { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, 190, W, 130); g.fillStyle = T.primary; g.font = "bold 24px 'Space Mono',monospace"; g.fillText("GAME OVER", CX, 235); g.fillStyle = "#ffffff"; g.font = "bold 12px 'Space Mono',monospace"; g.fillText("score " + score + " - tap to restart", CX, 270); }
 }
 let last = 0;
 function loop(ts) { const dt = Math.min(0.033, (ts - last) / 1000 || 0); last = ts; step(dt); draw(); requestAnimationFrame(loop); }

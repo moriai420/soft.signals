@@ -32,7 +32,7 @@
   let audioContext = null;
   let sourceBuffer = null;
   let peaks = [];
-  let ringtoneName = "suoneria";
+  let ringtoneName = "ringtone";
 
   let start = 0;
   let length = MAX;
@@ -224,7 +224,7 @@
 
     isPlaying = false;
     cancelAnimationFrame(animationId);
-    playBtn.textContent = "▶ ANTEPRIMA";
+    playBtn.textContent = "▶ PREVIEW";
     drawWaveform();
   }
 
@@ -317,7 +317,7 @@
 
     stopPreview();
     resBox.hidden = true;
-    setStatus("carico e leggo l’audio...");
+    setStatus("loading and reading audio...");
 
     info.textContent = file.name;
 
@@ -328,9 +328,9 @@
 
       sourceBuffer = null;
       editor.hidden = true;
-      info.textContent = "nessun file caricato.";
+      info.textContent = "no file loaded.";
       setStatus(
-        "non riesco a leggere questo file. prova con mp3, m4a o wav."
+        "can't read this file. try mp3, m4a, or wav."
       );
 
       return;
@@ -341,7 +341,7 @@
         .replace(/\.[^.]+$/, "")
         .replace(/[^\w\- ]+/g, "")
         .trim()
-        .slice(0, 40) || "suoneria";
+        .slice(0, 40) || "ringtone";
 
     computePeaks();
 
@@ -356,9 +356,9 @@
     startR.value = 0;
 
     info.textContent =
-      `${file.name} · durata ${formatTime(sourceBuffer.duration)}` +
+      `${file.name} · length ${formatTime(sourceBuffer.duration)}` +
       (sourceBuffer.duration < MAX
-        ? " (più corto di 29 s: uso tutto il brano)"
+        ? " (shorter than 29 s: using the whole track)"
         : "");
 
     editor.hidden = false;
@@ -448,7 +448,7 @@
 
   async function recordSelection(audioBuffer) {
     if (!window.MediaRecorder) {
-      throw new Error("MediaRecorder non supportato");
+      throw new Error("MediaRecorder not supported");
     }
 
     const mimeTypes = [
@@ -462,7 +462,7 @@
     );
 
     if (!mimeType) {
-      throw new Error("Registrazione AAC/MP4 non supportata");
+      throw new Error("AAC/MP4 recording not supported");
     }
 
     const context = getAudioContext();
@@ -502,7 +502,7 @@
     await recordingFinished;
 
     if (!chunks.length) {
-      throw new Error("Nessun audio registrato");
+      throw new Error("No audio recorded");
     }
 
     return new Blob(chunks, { type: mimeType });
@@ -584,7 +584,7 @@
     stopPreview();
     makeBtn.disabled = true;
     resBox.hidden = true;
-    setStatus("creo la suoneria...");
+    setStatus("creating ringtone...");
 
     try {
       const renderedBuffer = await renderSelection();
@@ -594,7 +594,7 @@
       let kind = "";
 
       try {
-        setStatus("registro la suoneria selezionata...");
+        setStatus("recording selected clip...");
         blob = await recordSelection(renderedBuffer);
       } catch (error) {
         console.error(error);
@@ -610,7 +610,7 @@
 
       resultUrl = URL.createObjectURL(blob);
 
-      const fileName = `${ringtoneName}_suoneria.${extension}`;
+      const fileName = `${ringtoneName}_ringtone.${extension}`;
 
       resultFile = {
         blob,
@@ -625,15 +625,15 @@
       $("ringSteps").hidden = extension === "wav";
 
       shareBtn.textContent = extension === "wav"
-        ? "📲 CONDIVIDI IL FILE"
-        : "📲 SALVA SU IPHONE (come suoneria)";
+        ? "📲 SHARE FILE"
+        : "📲 SAVE TO IPHONE (as ringtone)";
 
       resBox.hidden = false;
 
       setStatus(
         kind === "wav"
-          ? "questo browser non supporta la registrazione AAC: ho creato un .wav. Aprilo con GarageBand oppure riprova da Safari aggiornato."
-          : `fatto! ${fileName} · ${length.toFixed(1)} s`
+          ? "this browser can't record AAC: made a .wav. Open it in GarageBand or try updated Safari."
+          : `done! ${fileName} · ${length.toFixed(1)} s`
       );
 
       resBox.scrollIntoView({
@@ -643,7 +643,7 @@
     } catch (error) {
       console.error(error);
       setStatus(
-        "qualcosa è andato storto nel creare la suoneria. riprova."
+        "something went wrong creating the ringtone. try again."
       );
     }
 
@@ -694,7 +694,7 @@
     dlLink.click();
 
     setStatus(
-      "condivisione non disponibile qui: ho scaricato il file. aprilo da File e segui i passaggi qui sotto."
+      "sharing unavailable here: file downloaded. open it from Files and follow the steps below."
     );
   });
 })();

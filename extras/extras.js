@@ -57,7 +57,7 @@
      pezzi di colore sui bottoni toccati prima. Qui l'effetto di pressione e' gestito a mano con la
      classe .ss-press, che viene sempre tolta quando il dito si alza, scorre o la pagina cambia. */
   (function touchClean() {
-    const PRESS = ".retro-btn,.rm-btn,.rm-close,.rm-dot,.tab-btn,.plus-btn,.ss-key,.ss-ok,.style-card,.site-card,.memory-card,.track-item,#styleFab";
+    const PRESS = ".retro-btn,.rm-btn,.rm-close,.rm-dot,.tab-btn,.plus-btn,.ss-key,.ss-ok,.style-card,.site-card,.memory-card,.track-item,#styleFab,.star-fab,.star-item,.habit-check,.home-habit-chip,.home-mood-btn,.star-chip";
     const on = new Set();
     const clear = () => { on.forEach((e) => e.classList.remove("ss-press")); on.clear(); };
     let t = 0;

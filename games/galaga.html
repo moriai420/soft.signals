@@ -180,8 +180,8 @@ function draw() {
   if (state === "play" && (invul <= 0 || Math.floor(invul * 10) % 2)) g.drawImage(SP.ship, player.x - 9, player.y - 8);
   parts.forEach((p) => { g.globalAlpha = Math.max(0, p.l * 2); g.fillStyle = p.col; g.fillRect(p.x, p.y, 3, 3); }); g.globalAlpha = 1;
   g.textAlign = "center"; g.font = "bold 16px 'Space Mono',monospace";
-  if (state === "title") { g.fillStyle = T.primary; g.fillText("GALAGA", W / 2, 200); g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace"; g.fillText("tocca per iniziare", W / 2, 230); g.fillText("trascina = muovi + spara", W / 2, 250); }
-  if (state === "over") { g.fillStyle = T.primary; g.fillText("GAME OVER", W / 2, 200); g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace"; g.fillText("tocca per riprovare", W / 2, 230); }
+  if (state === "title") { g.fillStyle = T.primary; g.fillText("GALAGA", W / 2, 200); g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace"; g.fillText("tap to start", W / 2, 230); g.fillText("drag = move + shoot", W / 2, 250); }
+  if (state === "over") { g.fillStyle = T.primary; g.fillText("GAME OVER", W / 2, 200); g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace"; g.fillText("tap to try again", W / 2, 230); }
 }
 let last = 0;
 function loop(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(loop); }

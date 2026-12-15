@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
   <head>
     <link rel="icon" type="image/gif" href="assets/foto/icona-sito.gif" />
     <meta charset="UTF-8" />
@@ -56,17 +56,17 @@
         <div class="panel-body">
           <!-- Modalità 1: Primo avvio (scegli PIN + stile iniziale) -->
           <div id="firstTimeSetupBox">
-            <p class="helper-text">prima volta qui: imposta il tuo PIN e scegli il tuo stile.</p>
+            <p class="helper-text">first time here: set your PIN and pick your style.</p>
 
             <label class="helper-text" for="setupNameInput" style="display: block; margin-bottom: 4px"
-              >nome (diventerà "nome's"):</label
+              >name (shown as "name's"):</label
             >
             <input
               type="text"
               id="setupNameInput"
               class="retro-select lock-input"
               maxlength="24"
-              placeholder="es. alex"
+              placeholder="e.g. alex"
               autocomplete="off"
             />
 
@@ -75,7 +75,7 @@
               style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px"
             >
               <label class="helper-text" style="margin: 0"
-                >colore 1
+                >color 1
                 <input
                   type="color"
                   id="setupColor1"
@@ -85,7 +85,7 @@
                 />
               </label>
               <label class="helper-text" style="margin: 0"
-                >colore 2
+                >color 2
                 <input
                   type="color"
                   id="setupColor2"
@@ -97,12 +97,12 @@
             </div>
 
             <label class="helper-text" for="setupBgMode" style="display: block; margin-top: 8px; margin-bottom: 4px"
-              >sfondo:</label
+              >background:</label
             >
             <select id="setupBgMode" class="retro-select lock-input">
-              <option value="image">immagine predefinita (sfondo.jpg)</option>
-              <option value="custom-image">carica immagine sfondo</option>
-              <option value="color">colore / sfumatura dai colori scelti</option>
+              <option value="image">default image (sfondo.jpg)</option>
+              <option value="custom-image">upload background image</option>
+              <option value="color">color / gradient from chosen colors</option>
             </select>
 
             <div id="setupBgFileWrap" hidden style="margin-top: 6px">
@@ -110,7 +110,7 @@
             </div>
 
             <label class="helper-text" for="setupPinInput" style="display: block; margin-top: 8px; margin-bottom: 4px"
-              >PIN (4-6 cifre):</label
+              >PIN (4-6 digits):</label
             >
             <input
               type="password"
@@ -119,7 +119,7 @@
               inputmode="numeric"
               pattern="[0-9]*"
               maxlength="6"
-              placeholder="es. 1234"
+              placeholder="e.g. 1234"
               autocomplete="off"
             />
 
@@ -127,7 +127,7 @@
               class="helper-text"
               for="setupPinConfirmInput"
               style="display: block; margin-top: 6px; margin-bottom: 4px"
-              >conferma PIN:</label
+              >confirm PIN:</label
             >
             <input
               type="password"
@@ -136,17 +136,17 @@
               inputmode="numeric"
               pattern="[0-9]*"
               maxlength="6"
-              placeholder="ripeti PIN"
+              placeholder="repeat PIN"
               autocomplete="off"
             />
 
             <p id="setupMsg" class="form-msg" role="status" style="margin-top: 8px"></p>
-            <button type="button" id="saveSetupBtn" class="retro-btn green-accent full-width">SALVA E ENTRA</button>
+            <button type="button" id="saveSetupBtn" class="retro-btn green-accent full-width">SAVE & ENTER</button>
           </div>
 
           <!-- Modalità 2: Accesso con PIN già salvato -->
           <div id="loginPinBox" hidden>
-            <p class="helper-text">inserisci il tuo PIN per entrare.</p>
+            <p class="helper-text">enter your PIN to unlock.</p>
             <input
               type="password"
               id="secretCodeInput"
@@ -157,7 +157,7 @@
               placeholder="PIN..."
               autocomplete="off"
             />
-            <button type="button" id="unlockBtn" class="retro-btn pink-accent full-width">ENTRA</button>
+            <button type="button" id="unlockBtn" class="retro-btn pink-accent full-width">ENTER</button>
           </div>
         </div>
       </div>
@@ -166,18 +166,18 @@
     </div>
 
     <!-- MODALE CAMBIO PIN / STILE -->
-    <div id="prefModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Impostazioni PIN e stile">
+    <div id="prefModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="PIN & style settings">
       <div class="modal-card">
         <div class="window-header">
           <span class="win-title">⚙ SETTINGS.CFG</span>
-          <button type="button" id="closePrefModalBtn" class="retro-btn small-btn pink-accent" aria-label="Chiudi">
+          <button type="button" id="closePrefModalBtn" class="retro-btn small-btn pink-accent" aria-label="Close">
             ✕
           </button>
         </div>
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px">
-          <div class="add-panel-title">✎ NOME &amp; STILE</div>
+          <div class="add-panel-title">✎ NAME &amp; STYLE</div>
           <label class="helper-text" style="margin: 0"
-            >nome accanto a SOFT.SIGNAL ("nome's"):
+            >name next to SOFT.SIGNAL ("name's"):
             <input
               type="text"
               id="prefNameInput"
@@ -188,7 +188,7 @@
           </label>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
             <label class="helper-text" style="margin: 0"
-              >colore primario 1
+              >primary color 1
               <input
                 type="color"
                 id="prefColor1"
@@ -197,7 +197,7 @@
               />
             </label>
             <label class="helper-text" style="margin: 0"
-              >colore primario 2
+              >primary color 2
               <input
                 type="color"
                 id="prefColor2"
@@ -207,19 +207,19 @@
             </label>
           </div>
           <label class="helper-text" style="margin: 0"
-            >sfondo
+            >background
             <select id="prefBgMode" class="retro-select" style="width: 100%; margin-top: 4px">
-              <option value="image">immagine predefinita (sfondo.jpg)</option>
-              <option value="custom-image">immagine personalizzata</option>
-              <option value="color">colore / sfumatura dai colori scelti</option>
+              <option value="image">default image (sfondo.jpg)</option>
+              <option value="custom-image">custom image</option>
+              <option value="color">color / gradient from chosen colors</option>
             </select>
           </label>
           <input type="file" id="prefBgFileInput" accept="image/*" class="retro-select" />
           <label class="helper-text" style="margin: 0; display: flex; align-items: center; gap: 8px">
             <input type="checkbox" id="prefShowPetGif" checked style="width: 18px; height: 18px; accent-color: var(--pink)" />
-            mostra widget GIF in basso a destra
+            show GIF widget bottom-right
           </label>
-          <button type="button" id="saveStylePrefBtn" class="retro-btn green-accent">SALVA STILE</button>
+          <button type="button" id="saveStylePrefBtn" class="retro-btn green-accent">SAVE STYLE</button>
 
           <hr class="box-sep" />
 
@@ -231,7 +231,7 @@
             inputmode="numeric"
             pattern="[0-9]*"
             maxlength="6"
-            placeholder="PIN attuale..."
+            placeholder="current PIN..."
           />
           <input
             type="password"
@@ -240,7 +240,7 @@
             inputmode="numeric"
             pattern="[0-9]*"
             maxlength="6"
-            placeholder="Nuovo PIN (4-6 cifre)..."
+            placeholder="New PIN (4-6 digits)..."
           />
           <input
             type="password"
@@ -249,20 +249,20 @@
             inputmode="numeric"
             pattern="[0-9]*"
             maxlength="6"
-            placeholder="Conferma nuovo PIN..."
+            placeholder="Confirm new PIN..."
           />
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="changePinBtn" class="retro-btn pink-accent" style="flex: 1">AGGIORNA PIN</button>
+            <button type="button" id="changePinBtn" class="retro-btn pink-accent" style="flex: 1">UPDATE PIN</button>
             <button type="button" id="resetPinBtn" class="retro-btn small-btn" style="flex: 1">RESET PIN</button>
           </div>
 
           <hr class="box-sep" />
 
           <div class="add-panel-title">💾 BACKUP</div>
-          <p class="helper-text" style="margin: 0">esporta o importa tutti i dati salvati in questo browser (stile, pin, mp3, diario, todo, …).</p>
+          <p class="helper-text" style="margin: 0">export or import all data saved in this browser (style, pin, mp3, diary, todo, …).</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="exportBackupBtn" class="retro-btn green-accent" style="flex: 1">ESPORTA .JSON</button>
-            <button type="button" id="importBackupBtn" class="retro-btn pink-accent" style="flex: 1">IMPORTA .JSON</button>
+            <button type="button" id="exportBackupBtn" class="retro-btn green-accent" style="flex: 1">EXPORT .JSON</button>
+            <button type="button" id="importBackupBtn" class="retro-btn pink-accent" style="flex: 1">IMPORT .JSON</button>
           </div>
           <input type="file" id="importBackupFile" accept="application/json,.json" hidden />
 
@@ -279,7 +279,7 @@
           <h1 class="main-title" id="siteBrandTitle">SOFT.SIGNAL</h1>
         </div>
         <div style="display: flex; align-items: center; gap: 6px">
-          <button type="button" id="openPrefBtn" class="retro-btn small-btn gear-btn" aria-label="Impostazioni">
+          <button type="button" id="openPrefBtn" class="retro-btn small-btn gear-btn" aria-label="Settings">
             ⚙
           </button>
           <div class="lcd-pill" id="liveClock">00:00</div>
@@ -287,7 +287,7 @@
       </header>
 
       <!-- LCD Waveform / Signal Strip -->
-      <section class="signal-strip" aria-label="Stato segnale">
+      <section class="signal-strip" aria-label="Signal status">
         <div class="lcd-screen">
           <span class="lcd-label">CHANNEL:</span>
           <span class="lcd-value" id="activeChannelName">MP3.EXE</span>
@@ -296,7 +296,7 @@
       </section>
 
       <!-- Navigation Tabs (senza HOME) -->
-      <nav class="tab-nav" role="tablist" aria-label="Sezioni">
+      <nav class="tab-nav" role="tablist" aria-label="Sections">
         <button class="tab-btn active" data-tab="playlist" role="tab">MP3</button>
         <button class="tab-btn" data-tab="memories" role="tab">MEMORIES</button>
         <button class="tab-btn" data-tab="arcade" role="tab">GAMES</button>
@@ -318,7 +318,7 @@
                 <img
                   id="mp3Cover"
                   src="assets/foto/cover1.gif"
-                  alt="Copertina brano"
+                  alt="Track cover"
                   class="mp3-cover-img"
                   onerror="this.style.display='none'"
                 />
@@ -326,8 +326,8 @@
               </div>
 
               <div class="mp3-info">
-                <div id="mp3Title" class="mp3-song-title">seleziona song</div>
-                <div id="mp3Artist" class="mp3-song-artist">pronto all'ascolto</div>
+                <div id="mp3Title" class="mp3-song-title">select a track</div>
+                <div id="mp3Artist" class="mp3-song-artist">ready to play</div>
               </div>
 
               <div class="mp3-progress-wrap">
@@ -353,48 +353,48 @@
                 class="plus-btn"
                 aria-expanded="false"
                 aria-controls="trackAddPanel"
-                aria-label="Aggiungi brano"
+                aria-label="Add track"
               >
                 +
               </button>
             </div>
 
             <div id="trackAddPanel" class="add-panel" hidden>
-              <div class="add-panel-title">+ AGGIUNGI BRANO MP3</div>
+              <div class="add-panel-title">+ ADD MP3 TRACK</div>
               <input type="file" id="newTrackFileInput" accept="audio/mpeg,audio/mp3,audio/*" class="retro-select" />
               <input
                 type="text"
                 id="newTrackTitleInput"
                 class="retro-select"
-                placeholder="Titolo brano (opzionale)..."
+                placeholder="Track title (optional)..."
               />
               <input
                 type="text"
                 id="newTrackArtistInput"
                 class="retro-select"
-                placeholder="Artista / tag (opzionale)..."
+                placeholder="Artist / tag (optional)..."
               />
-              <label class="helper-text" style="margin: 0">Copertina (file immagine/GIF o link):</label>
+              <label class="helper-text" style="margin: 0">cover (image/GIF file or link):</label>
               <input type="file" id="newTrackCoverFileInput" accept="image/*" class="retro-select" />
               <input
                 type="text"
                 id="newTrackCoverUrlInput"
                 class="retro-select"
-                placeholder="Oppure URL/percorso copertina..."
+                placeholder="Or cover URL/path..."
               />
-              <button type="button" id="addTrackBtn" class="retro-btn green-accent">+ AGGIUNGI ALLA PLAYLIST</button>
+              <button type="button" id="addTrackBtn" class="retro-btn green-accent">+ ADD TO PLAYLIST</button>
 
               <hr class="box-sep" />
 
-              <div class="add-panel-title">✎ MODIFICA COPERTINA BRANO ATTUALE</div>
+              <div class="add-panel-title">✎ EDIT CURRENT TRACK COVER</div>
               <input type="file" id="editTrackCoverFileInput" accept="image/*" class="retro-select" />
               <input
                 type="text"
                 id="editTrackCoverUrlInput"
                 class="retro-select"
-                placeholder="Nuovo URL/percorso copertina..."
+                placeholder="New cover URL/path..."
               />
-              <button type="button" id="saveTrackCoverBtn" class="retro-btn pink-accent">SALVA COPERTINA</button>
+              <button type="button" id="saveTrackCoverBtn" class="retro-btn pink-accent">SAVE COVER</button>
             </div>
             <p id="trackMsg" class="form-msg" role="status"></p>
 
@@ -411,46 +411,46 @@
           <div class="panel-body">
             <!-- Gallerie: il form per crearne una nuova si apre con il + -->
             <div class="add-bar">
-              <span class="add-bar-title">▣ GALLERIE</span>
+              <span class="add-bar-title">▣ GALLERIES</span>
               <button
                 type="button"
                 id="galleryPlusBtn"
                 class="plus-btn"
                 aria-expanded="false"
                 aria-controls="galleryAddPanel"
-                aria-label="Nuova galleria"
+                aria-label="New gallery"
               >
                 +
               </button>
             </div>
 
             <div id="galleryAddPanel" class="add-panel" hidden>
-              <div class="add-panel-title">+ NUOVA GALLERIA</div>
-              <input type="text" id="newGalleryTitleInput" class="retro-select" placeholder="Nome galleria..." />
+              <div class="add-panel-title">+ NEW GALLERY</div>
+              <input type="text" id="newGalleryTitleInput" class="retro-select" placeholder="Gallery name..." />
               <input
                 type="text"
                 id="newGalleryDateInput"
                 class="retro-select"
-                placeholder="Periodo / data (es. estate 2025)..."
+                placeholder="Period / date (e.g. summer 2025)..."
               />
               <textarea
                 id="newGalleryDescInput"
                 rows="2"
                 class="retro-textarea"
-                placeholder="Descrizione della galleria..."
+                placeholder="Gallery description..."
               ></textarea>
               <select id="newGalleryTrackSelect" class="retro-select">
-                <option value="">Nessun brano associato</option>
+                <option value="">no linked track</option>
               </select>
-              <label class="helper-text" style="margin: 0">Foto da dispositivo (più file selezionabili):</label>
+              <label class="helper-text" style="margin: 0">photos from device (multiple files):</label>
               <input type="file" id="newGalleryPhotosFileInput" accept="image/*" multiple class="retro-select" />
               <input
                 type="text"
                 id="newGalleryPhotoUrlInput"
                 class="retro-select"
-                placeholder="Oppure URL/percorso foto (separati da virgola)..."
+                placeholder="Or photo URLs/paths (comma separated)..."
               />
-              <button type="button" id="createGalleryBtn" class="retro-btn green-accent">+ CREA GALLERIA</button>
+              <button type="button" id="createGalleryBtn" class="retro-btn green-accent">+ CREATE GALLERY</button>
               <button type="button" id="resetGalleriesBtn" class="retro-btn small-btn">RESET DEFAULT</button>
             </div>
             <p id="galleryMsg" class="form-msg" role="status"></p>
@@ -468,7 +468,7 @@
           <div class="panel-body">
             <div class="arcade-switcher">
               <button type="button" class="retro-btn active-sub" data-game="tama">TAMAGOTCHI</button>
-              <button type="button" class="retro-btn" data-game="extra">GIOCHI EXTRA</button>
+              <button type="button" class="retro-btn" data-game="extra">EXTRA GAMES</button>
             </div>
 
             <!-- Game 1: Pou Retro -->
@@ -490,12 +490,12 @@
                 class="retro-btn small-btn pink-accent"
                 style="margin-bottom: 8px"
               >
-                ← TORNA AI GIOCHI
+                ← BACK TO GAMES
               </button>
               <iframe
                 id="extraFrame"
                 src="games/index.html"
-                title="giochi extra"
+                title="extra games"
                 loading="lazy"
                 class="tama-iframe"
               ></iframe>
@@ -511,7 +511,7 @@
           </div>
           <div class="panel-body">
             <p class="helper-text">
-              Resta salvato qui sul dispositivo e puoi modificare o eliminare qualsiasi nota quando vuoi.
+              saved on this device — edit or delete any note anytime.
             </p>
 
             <div id="dyStats" class="dy-stats"></div>
@@ -519,7 +519,7 @@
             <div class="diary-form dy-compose">
               <div class="dy-compose-head">
                 <span id="dyToday" class="dy-today"></span>
-                <button type="button" id="dyPromptBtn" class="dy-chip">✦ spunto</button>
+                <button type="button" id="dyPromptBtn" class="dy-chip">✦ prompt</button>
               </div>
               <div class="mood-row">
                 <label for="diaryMood">mood:</label>
@@ -536,26 +536,26 @@
                 id="diaryTitle"
                 class="retro-select"
                 maxlength="60"
-                placeholder="titolo (facoltativo)"
+                placeholder="title (optional)"
               />
               <textarea
                 id="diaryInput"
                 rows="5"
                 class="retro-textarea dy-paper"
-                placeholder="scrivi qui quello che ti va..."
+                placeholder="write anything..."
               ></textarea>
 
-              <div class="dy-count"><span id="dyCount">0 parole</span><span id="dyDraft"></span></div>
+              <div class="dy-count"><span id="dyCount">0 words</span><span id="dyDraft"></span></div>
               <div class="diary-actions">
-                <button type="button" id="saveDiaryBtn" class="retro-btn green-accent">salva nota</button>
-                <button type="button" id="dyCancelBtn" class="retro-btn" hidden>annulla</button>
-                <button type="button" id="exportDiaryBtn" class="retro-btn pink-accent">esporta .txt</button>
+                <button type="button" id="saveDiaryBtn" class="retro-btn green-accent">save note</button>
+                <button type="button" id="dyCancelBtn" class="retro-btn" hidden>cancel</button>
+                <button type="button" id="exportDiaryBtn" class="retro-btn pink-accent">export .txt</button>
               </div>
             </div>
 
             <div class="dy-tools">
-              <input type="search" id="dySearch" class="retro-select" placeholder="cerca nel diario..." />
-              <button type="button" id="dyFavFilter" class="dy-chip" aria-pressed="false">★ preferite</button>
+              <input type="search" id="dySearch" class="retro-select" placeholder="search..." />
+              <button type="button" id="dyFavFilter" class="dy-chip" aria-pressed="false">★ favorites</button>
               <button type="button" id="dyBlurBtn" class="dy-chip" aria-pressed="false">👁 privacy</button>
             </div>
 
@@ -573,16 +573,16 @@
             <div id="boxSwitcher" class="box-switcher">
               <button type="button" class="retro-btn pink-accent active-sub" data-box="todo">TODO</button>
               <button type="button" class="retro-btn green-accent" data-box="sites">SITES</button>
-              <button type="button" class="retro-btn" data-box="places">LUOGHI</button>
-              <button type="button" class="retro-btn" data-box="suonerie">SUONERIE</button>
+              <button type="button" class="retro-btn" data-box="places">PLACES</button>
+              <button type="button" class="retro-btn" data-box="suonerie">RINGTONES</button>
             </div>
 
             <!-- TODO: checklist + appunti in un'unica lista, con data/ora e calendario -->
             <div id="box-todo" class="box-sec active">
               <div class="add-bar">
                 <div>
-                  <h3 class="box-title" style="margin: 0">todo &amp; appunti</h3>
-                  <span id="todoStats" class="helper-text" style="margin: 0">0/0 fatte</span>
+                  <h3 class="box-title" style="margin: 0">todo &amp; notes</h3>
+                  <span id="todoStats" class="helper-text" style="margin: 0">0/0 done</span>
                 </div>
                 <button
                   type="button"
@@ -597,7 +597,7 @@
               </div>
 
               <div id="todoAddPanel" class="add-panel" hidden>
-                <div class="add-panel-title">+ NUOVA ATTIVITÀ</div>
+                <div class="add-panel-title">+ NEW ACTIVITY</div>
                 <input
                   type="text"
                   id="todoInput"
@@ -613,24 +613,24 @@
                 ></textarea>
                 <div class="todo-dates">
                   <label class="helper-text" style="margin: 0"
-                    >data (opzionale)
+                    >date (optional)
                     <input type="date" id="todoDate" class="retro-select" />
                   </label>
                   <label class="helper-text" style="margin: 0"
-                    >ora (opzionale)
+                    >time (optional)
                     <input type="time" id="todoTime" class="retro-select" />
                   </label>
                 </div>
-                <button type="button" id="todoAddBtn" class="retro-btn green-accent">+ AGGIUNGI</button>
+                <button type="button" id="todoAddBtn" class="retro-btn green-accent">+ ADD</button>
               </div>
               <p id="todoMsg" class="form-msg" role="status"></p>
 
               <div id="todoList"></div>
 
               <div class="todo-foot">
-                <button type="button" id="todoClearDoneBtn" class="retro-btn small-btn">PULISCI COMPLETATE</button>
+                <button type="button" id="todoClearDoneBtn" class="retro-btn small-btn">CLEAN-UP COMPLETE</button>
                 <button type="button" id="todoExportBtn" class="retro-btn small-btn pink-accent">
-                  📅 ESPORTA CALENDARIO
+                  📅 EXPORT CALENDAR
                 </button>
               </div>
               <a
@@ -639,11 +639,11 @@
                 rel="noopener noreferrer"
                 class="retro-btn full-width"
                 style="text-decoration: none; display: block; text-align: center"
-                >↗ APRI NOTION CALENDAR</a
+                >↗ OPEN NOTION CALENDAR</a
               >
               <p class="helper-text" style="margin-top: 8px">
-                le attività con data si possono salvare in calendario (.ics o Google Calendar): se Notion Calendar è
-                collegato al tuo calendario, le vedi anche lì.
+                the activities of your datas can be saved in your personal calendar (.ics or google calendar): if notion calendar it's
+                connected to your calendar, u can see there too.
               </p>
             </div>
 
@@ -664,8 +664,8 @@
               </div>
 
               <div id="siteAddPanel" class="add-panel" hidden>
-                <div class="add-panel-title">+ NUOVO SITO</div>
-                <input type="text" id="siteNameInput" class="retro-select" placeholder="Nome sito (es. Pinterest)..." />
+                <div class="add-panel-title">+ NEW SITE</div>
+                <input type="text" id="siteNameInput" class="retro-select" placeholder="site's name (ex. youtube)..." />
                 <input
                   type="text"
                   id="siteUrlInput"
@@ -673,100 +673,99 @@
                   placeholder="Link sito (es. pinterest.com)..."
                 />
                 <label class="helper-text" style="margin: 0"
-                  >icona (lascia vuoto per icona automatica dal sito, oppure emoji / URL / file):</label
+                  >icon (leave blank for automatic icon or emoji / URL / file):</label
                 >
                 <input
                   type="text"
                   id="siteIconInput"
                   class="retro-select"
-                  placeholder="Emoji (es. 🎀) o URL icona (opzionale)..."
+                  placeholder="emoji (es. 🎀) o icon's URL (optional)..."
                 />
                 <input type="file" id="siteIconFileInput" accept="image/*" class="retro-select" />
-                <button type="button" id="siteAddBtn" class="retro-btn green-accent">+ SALVA SITO</button>
+                <button type="button" id="siteAddBtn" class="retro-btn green-accent">+ SAVE SITE</button>
               </div>
               <p id="siteMsg" class="form-msg" role="status"></p>
 
               <div id="sitesGrid" class="sites-grid"></div>
             </div>
 
-            <!-- LUOGHI -->
+            <!-- PLACES -->
             <div id="box-places" class="box-sec">
               <div class="add-bar">
-                <h3 class="box-title" style="margin: 0">★ luoghi &amp; mappe</h3>
+                <h3 class="box-title" style="margin: 0">★ places &amp; maps</h3>
                 <button
                   type="button"
                   id="placePlusBtn"
                   class="plus-btn"
                   aria-expanded="false"
                   aria-controls="placeAddPanel"
-                  aria-label="Aggiungi mappa o luogo"
+                  aria-label="add place or map "
                 >
                   +
                 </button>
               </div>
 
               <div id="placeAddPanel" class="add-panel" hidden>
-                <div class="add-panel-title">+ NUOVA MAPPA / LUOGO</div>
+                <div class="add-panel-title">+ NEW MAP / PLACE</div>
                 <input
                   type="text"
                   id="placeTitleInput"
                   class="retro-select"
-                  placeholder="Nome mappa o posto (es. Tokyo / Cafè)..."
+                  placeholder="name (es. tokyo / cafè)..."
                 />
                 <input
                   type="text"
                   id="placeUrlInput"
                   class="retro-select"
-                  placeholder="Link mappa o luogo (es. https://maps.app.goo.gl/...)"
+                  placeholder="link map o place (es. https://maps.app.goo.gl/...)"
                 />
                 <textarea
                   id="placeNoteInput"
                   rows="2"
                   class="retro-textarea"
-                  placeholder="Nota (opzionale)..."
+                  placeholder="note (optional)..."
                 ></textarea>
-                <button type="button" id="placeAddBtn" class="retro-btn green-accent">+ SALVA MAPPA</button>
+                <button type="button" id="placeAddBtn" class="retro-btn green-accent">+ SAVE MAP/PLACE</button>
               </div>
               <p id="placeMsg" class="form-msg" role="status"></p>
 
               <div id="placesList" class="places-list"></div>
             </div>
-            <!-- SUONERIE -->
+            <!-- RINGTONES -->
             <div id="box-suonerie" class="box-sec">
-              <h3 class="box-title">suonerie 𑣲𝄞</h3>
+              <h3 class="box-title">ringtones 𑣲𝄞</h3>
               <p class="helper-text">
-                carica un audio (mp3, m4a, wav, ogg... anche un video), scegli quale pezzo tenere e crea la tua suoneria
-                da 29 secondi.
+                file (mp3, m4a, wav, ogg... videos too). 
               </p>
-              <label class="retro-btn pink-accent full-width rg-file" for="ringFile">♪ SCEGLI UN AUDIO</label>
+              <label class="retro-btn pink-accent full-width rg-file" for="ringFile">♪ CHOOSE AUDIO</label>
               <input
                 type="file"
                 id="ringFile"
                 accept="audio/*,video/*,.mp3,.m4a,.m4r,.wav,.ogg,.aac,.flac,.opus,.mp4,.mov"
                 hidden
               />
-              <p id="ringInfo" class="helper-text rg-info">nessun file caricato.</p>
+              <p id="ringInfo" class="helper-text rg-info">no file loaded.</p>
 
               <div id="ringEditor" class="rg-editor" hidden>
                 <canvas id="ringWave" class="rg-wave" width="600" height="120"></canvas>
-                <p class="helper-text rg-hint">trascina la zona chiara per scegliere il pezzo.</p>
+                <p class="helper-text rg-hint">drag the white zone to trim ur ringtone.</p>
 
                 <label class="rg-row" for="ringStart"
-                  ><span>inizio</span
+                  ><span>start</span
                   ><input type="range" id="ringStart" class="rg-range" min="0" max="0" step="0.1" value="0"
                 /></label>
                 <label class="rg-row" for="ringLen"
-                  ><span>durata</span
+                  ><span>length</span
                   ><input type="range" id="ringLen" class="rg-range" min="5" max="29" step="0.5" value="29"
                 /></label>
                 <div id="ringRange" class="rg-range-label">0:00.0 → 0:29.0 (29.0 s)</div>
                 <label class="rg-check"
-                  ><input type="checkbox" id="ringFade" checked /> dissolvenza all'inizio e alla fine</label
+                  ><input type="checkbox" id="ringFade" checked /> fade start&end</label
                 >
 
                 <div class="diary-actions">
-                  <button type="button" id="ringPlayBtn" class="retro-btn">▶ ANTEPRIMA</button>
-                  <button type="button" id="ringMakeBtn" class="retro-btn green-accent">✂ CREA SUONERIA</button>
+                  <button type="button" id="ringPlayBtn" class="retro-btn">▶ PREVIEW</button>
+                  <button type="button" id="ringMakeBtn" class="retro-btn green-accent">✂ MAKE RINGTONE</button>
                 </div>
               </div>
 
@@ -775,30 +774,30 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="retro-btn full-width rg-dl"
-                >♪ converti file
+                >♪ convert
               </a>
               <a href="https://snapany.com" target="_blank" rel="noopener noreferrer" class="retro-btn full-width rg-dl"
-                >♪ converti URL (yt) in mp3</a
+                >♪ convert URL (yt) in mp3</a
               >
               <p id="ringStatus" class="helper-text rg-status" role="status"></p>
 
               <div id="ringResult" class="rg-result" hidden>
-                <div class="rg-result-title">♪ SUONERIA PRONTA</div>
+                <div class="rg-result-title">♪ RINGTONE READY</div>
                 <audio id="ringResultAudio" controls class="rg-audio"></audio>
                 <button type="button" id="ringShareBtn" class="retro-btn pink-accent full-width">
-                  📲 SALVA SU IPHONE (come suoneria)
+                  📲 SAVE ON PHONE (as ringtone)
                 </button>
-                <a id="ringDownload" class="retro-btn full-width rg-dl" download>⬇ SCARICA IL FILE</a>
+                <a id="ringDownload" class="retro-btn full-width rg-dl" download>⬇ DOWNLOAD</a>
                 <ol class="rg-steps" id="ringSteps">
                   <li>
-                    premi <b>SALVA SU IPHONE</b> e scegli <b>Salva su File</b> (o direttamente <b>GarageBand</b>).
+                    press <b>SAVE ON PHONE</b> and choose <b>save on file</b> (or on <b>GarageBand</b>).
                   </li>
-                  <li>apri <b>GarageBand</b> → crea un brano vuoto → importa l'audio dal menu loop → <b>File</b>.</li>
+                  
                   <li>
-                    nella lista dei brani tieni premuto il progetto → <b>Condividi</b> → <b>Suoneria</b> →
-                    <b>Esporta</b>.
+                    press project  → <b>share</b> → <b>ringtone</b> →
+                    <b>export</b>.
                   </li>
-                  <li>tocca <b>Usa suono come…</b> → <b>Suoneria standard</b> (o assegnala a un contatto).</li>
+                  <li>press <b>use sound as…</b> → <b>default ringtone</b> (or assign).</li>
                 </ol>
               </div>
             </div>
@@ -808,67 +807,67 @@
         <!-- style.wishlist -->
         <section id="tab-style" class="panel">
           <div class="window-header">
-            <span class="win-title">✦ STYLE_WISHLIST.DIR</span>
-            <span class="win-tag">STYLE</span>
+            <span class="win-title">✦ WISHLIST.DIR</span>
+            <span class="win-tag">WISH</span>
           </div>
 
           <div class="panel-body">
             <div id="box-style" class="box-sec">
               <div id="styleGridView">
                 <div class="add-bar">
-                  <h3 class="box-title" style="margin: 0">✦ style wishlist</h3>
+                  <h3 class="box-title" style="margin: 0">✦ wishlist</h3>
                   <button
                     type="button"
                     id="stylePlusBtn"
                     class="plus-btn"
                     aria-expanded="false"
                     aria-controls="styleAddPanel"
-                    aria-label="Aggiungi capo"
+                    aria-label="add item"
                   >
                     +
                   </button>
                 </div>
 
                 <div id="styleAddPanel" class="add-panel" hidden>
-                  <div class="add-panel-title">+ NUOVO CAPO</div>
+                  <div class="add-panel-title">+ NEW ITEM</div>
                   <input
                     type="text"
                     id="styleNameInput"
                     class="retro-select"
-                    placeholder="Nome capo (es. Cardigan lana)..."
+                    placeholder="name (ex. tshirt)..."
                   />
-                  <input type="text" id="styleCostInput" class="retro-select" placeholder="Costo (es. 45€)..." />
+                  <input type="text" id="styleCostInput" class="retro-select" placeholder="price (ex. 45$)..." />
                   <input
                     type="text"
                     id="styleShopInput"
                     class="retro-select"
-                    placeholder="Dove comprarlo (nome negozio o link)..."
+                    placeholder="where (name place or link)..."
                   />
                   <textarea
                     id="styleReasonInput"
                     rows="2"
                     class="retro-textarea"
-                    placeholder="Motivazione (perché lo vuoi / con cosa lo abbini)..."
+                    placeholder="motivation (why/with what)..."
                   ></textarea>
                   <textarea
                     id="styleDescInput"
                     rows="2"
                     class="retro-textarea"
-                    placeholder="Descrizione (colore, taglia, materiale, dettagli)..."
+                    placeholder="description (color, size, material, details)..."
                   ></textarea>
 
                   <label class="helper-text" for="stylePhotoFileInput" style="margin: 0"
-                    >foto capo (file dal dispositivo: dopo SALVA la ritagli a quadrato; oppure URL):</label
+                    >photo (or URL):</label
                   >
                   <input type="file" id="stylePhotoFileInput" accept="image/*" class="retro-select" />
                   <input
                     type="text"
                     id="stylePhotoUrlInput"
                     class="retro-select"
-                    placeholder="Oppure URL/percorso foto..."
+                    placeholder="or URL..."
                   />
 
-                  <button type="button" id="styleAddBtn" class="retro-btn green-accent">+ SALVA CAPO</button>
+                  <button type="button" id="styleAddBtn" class="retro-btn green-accent">+ SAVE ITEM</button>
                 </div>
 
                 <p id="styleMsg" class="form-msg" role="status"></p>
@@ -887,7 +886,7 @@
     <div id="memoryModal" class="modal memory-fullscreen hidden" role="dialog" aria-modal="true">
       <div class="modal-card memory-fs-card">
         <div class="window-header memory-fs-header">
-          <span id="modalTitle" class="win-title">galleria</span>
+          <span id="modalTitle" class="win-title">gallery</span>
           <div class="memory-fs-actions">
             <button
               type="button"
@@ -895,7 +894,7 @@
               class="plus-btn memory-fs-plus"
               aria-expanded="false"
               aria-controls="editGalleryPanel"
-              aria-label="Modifica galleria"
+              aria-label="modify"
             >
               +
             </button>
@@ -903,7 +902,7 @@
               type="button"
               id="closeModalBtn"
               class="retro-btn small-btn pink-accent"
-              aria-label="Chiudi galleria"
+              aria-label="close"
             >
               ✕
             </button>
@@ -924,17 +923,17 @@
             </div>
           </div>
 
-          <!-- Pannello modifica: aperto solo tramite il bottone "+" -->
+          <!-- Pannello edit: aperto solo tramite il bottone "+" -->
           <div id="editGalleryPanel" class="add-panel memory-edit-drawer" hidden>
-            <div class="add-panel-title">✎ MODIFICA GALLERIA</div>
+            <div class="add-panel-title">✎ MODIFY</div>
             <p id="modalDate" class="memory-date"></p>
             <p id="modalDesc" class="memory-desc"></p>
             <button type="button" id="playMemorySongBtn" class="retro-btn green-accent full-width">
-              ♪ RIASCOLTA BRANO ASSOCIATO
+              ♪ RE-LISTEN SONG
             </button>
 
             <div class="diary-actions" style="margin-top: 8px">
-              <button type="button" id="removeCurrentPhotoBtn" class="retro-btn small-btn">RIMUOVI FOTO ATTUALE</button>
+              <button type="button" id="removeCurrentPhotoBtn" class="retro-btn small-btn">REMOVE PHOTO</button>
             </div>
 
             <input type="text" id="editGalleryTitleInput" class="retro-select" placeholder="Titolo galleria..." />
@@ -946,19 +945,19 @@
               placeholder="Modifica descrizione..."
             ></textarea>
             <select id="editGalleryTrackSelect" class="retro-select">
-              <option value="">Nessun brano associato</option>
+              <option value="">no linked track</option>
             </select>
-            <label class="helper-text" style="margin: 0">Aggiungi foto alla galleria (file o URL):</label>
+            <label class="helper-text" style="margin: 0">add photo to gallery (file or URL):</label>
             <input type="file" id="addGalleryPhotosFileInput" accept="image/*" multiple class="retro-select" />
             <input
               type="text"
               id="addGalleryPhotoUrlInput"
               class="retro-select"
-              placeholder="URL/percorso foto da aggiungere..."
+              placeholder="URL/destination..."
             />
             <div class="diary-actions">
-              <button type="button" id="saveGalleryEditsBtn" class="retro-btn green-accent">SALVA MODIFICHE</button>
-              <button type="button" id="deleteGalleryBtn" class="retro-btn small-btn">ELIMINA GALLERIA</button>
+              <button type="button" id="saveGalleryEditsBtn" class="retro-btn green-accent">save all brat </button>
+              <button type="button" id="deleteGalleryBtn" class="retro-btn small-btn">delete all (r u sure???)</button>
             </div>
             <p id="editGalleryMsg" class="form-msg" role="status"></p>
           </div>
@@ -973,6 +972,7 @@
     <script src="readme/readme.js?v=7"></script>
     <script src="diario-foto.js"></script>
     <script src="app.js"></script>
+    <script src="star-features.js"></script>
     <script src="suonerie.js"></script>
 
     <script>
@@ -1098,9 +1098,9 @@
       }
     </style>
 
-    <div id="petGifBox" aria-label="Animaletto GIF">
+    <div id="petGifBox" aria-label="pet GIF">
       <div id="petGifStage">
-        <img id="petGifImg" src="" alt="GIF animaletto" hidden />
+        <img id="petGifImg" src="" alt="GIF pet" hidden />
         <span id="petGifPlaceholder">🐾<br />GIF URL</span>
         <button type="button" id="petGifEditBtn" title="Imposta URL GIF" aria-label="Imposta URL GIF">✎</button>
       </div>
@@ -1114,12 +1114,12 @@
         </div>
         <div id="petGifModalBody">
           <label class="helper-text" for="petGifUrlInput" style="margin: 0"
-            >incolla qui il link diretto della GIF (es. .gif):</label
+            >paste here link for GIF (ex. .gif):</label
           >
           <input type="url" id="petGifUrlInput" class="retro-select" placeholder="https://.../cat.gif" />
           <div class="diary-actions">
-            <button type="button" id="petGifSaveBtn" class="retro-btn green-accent">SALVA GIF</button>
-            <button type="button" id="petGifClearBtn" class="retro-btn small-btn">RIMUOVI</button>
+            <button type="button" id="petGifSaveBtn" class="retro-btn green-accent">SAVE GIF</button>
+            <button type="button" id="petGifClearBtn" class="retro-btn small-btn">DELETE</button>
           </div>
           <p id="petGifMsg" class="form-msg" role="status"></p>
         </div>
@@ -1190,7 +1190,7 @@
         saveBtn?.addEventListener("click", () => {
           const val = (inputEl?.value || "").trim();
           if (!val || !/^https?:\/\//i.test(val)) {
-            if (msgEl) msgEl.textContent = "inserisci un URL valido che inizi con http:// o https://";
+            if (msgEl) msgEl.textContent = "enter a valid URL like http:// or https://";
             return;
           }
           try {
@@ -1308,11 +1308,11 @@
         btn.dataset.promptBound = "1";
 
         const prompts = [
-          "Qual è la cosa più carina o strana successa oggi?",
-          "Una cosa che voglio ricordare di questa settimana:",
-          "Come mi sento davvero in questo momento e perché?",
-          "Un piccolo pensiero casuale che mi gira in testa adesso:",
-          "Una cosa per cui sono grata oggi:",
+          "what is the cutest or weirdest thing that happened today?",
+          "one thing I want to remember from this week:",
+          "how do I really feel right now and why?",
+          "a little random thought going through my head right now:",
+          "one thing I am grateful for today:",
         ];
 
         btn.addEventListener("click", () => {
@@ -1324,7 +1324,7 @@
 
           if (countEl) {
             const words = textarea.value.trim() ? textarea.value.trim().split(/\s+/).length : 0;
-            countEl.textContent = `${words} ${words === 1 ? "parola" : "parole"}`;
+            countEl.textContent = `${words} ${words === 1 ? "word" : "words"}`;
           }
         });
       })();
@@ -1372,13 +1372,13 @@
         function renderTodos() {
           if (!todoList) return;
           const doneCount = todos.filter((t) => t.done).length;
-          if (todoStats) todoStats.textContent = `${doneCount}/${todos.length} fatte`;
+          if (todoStats) todoStats.textContent = `${doneCount}/${todos.length} done`;
 
           todoList.innerHTML = "";
           if (!todos.length) {
             const empty = document.createElement("p");
             empty.className = "helper-text";
-            empty.textContent = "nessuna attività ancora: premi + per aggiungerne una.";
+            empty.textContent = "no tasks yet: tap + to add one.";
             todoList.appendChild(empty);
             return;
           }
@@ -1450,7 +1450,7 @@
         todoAddBtn?.addEventListener("click", () => {
           const title = (todoInput?.value || "").trim();
           if (!title) {
-            if (todoMsg) todoMsg.textContent = "scrivi cosa devi fare.";
+            if (todoMsg) todoMsg.textContent = "write what you need to do.";
             return;
           }
           todos.unshift({
@@ -1467,7 +1467,7 @@
           if (todoNote) todoNote.value = "";
           if (todoDate) todoDate.value = "";
           if (todoTime) todoTime.value = "";
-          if (todoMsg) todoMsg.textContent = "attività aggiunta ✓";
+          if (todoMsg) todoMsg.textContent = "task added ✓";
         });
 
         todoClearDoneBtn?.addEventListener("click", () => {
@@ -1479,7 +1479,7 @@
         todoExportBtn?.addEventListener("click", () => {
           const withDate = todos.filter((t) => t.date);
           if (!withDate.length) {
-            if (todoMsg) todoMsg.textContent = "aggiungi almeno una data alle attività per esportare.";
+            if (todoMsg) todoMsg.textContent = "add at least one date to export.";
             return;
           }
           const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SOFT.SIGNAL//TODO//IT"];
@@ -1503,7 +1503,7 @@
           a.download = "soft-signal-todo.ics";
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          if (todoMsg) todoMsg.textContent = "calendario .ics esportato ✓";
+          if (todoMsg) todoMsg.textContent = "calendar .ics exported ✓";
         });
 
         renderTodos();
@@ -1542,7 +1542,7 @@
           if (!sites.length) {
             const empty = document.createElement("p");
             empty.className = "helper-text";
-            empty.textContent = "nessun sito salvato: premi + per aggiungerne uno.";
+            empty.textContent = "no sites saved: tap + to add one.";
             sitesGrid.appendChild(empty);
             return;
           }
@@ -1628,7 +1628,7 @@
         siteAddBtn?.addEventListener("click", async () => {
           const url = cleanSiteUrl(siteUrlInput?.value || "");
           if (!url) {
-            if (siteMsg) siteMsg.textContent = "inserisci un link valido.";
+            if (siteMsg) siteMsg.textContent = "enter a valid link.";
             return;
           }
           let name = (siteNameInput?.value || "").trim();
@@ -1661,7 +1661,7 @@
           if (siteUrlInput) siteUrlInput.value = "";
           if (siteIconInput) siteIconInput.value = "";
           if (siteIconFileInput) siteIconFileInput.value = "";
-          if (siteMsg) siteMsg.textContent = "sito salvato ✓";
+          if (siteMsg) siteMsg.textContent = "site saved ✓";
         });
 
         renderSites();
@@ -1717,14 +1717,14 @@
         function updateCount() {
           if (!countEl) return;
           const words = bodyEl.value.trim() ? bodyEl.value.trim().split(/\s+/).length : 0;
-          countEl.textContent = `${words} ${words === 1 ? "parola" : "parole"}`;
+          countEl.textContent = `${words} ${words === 1 ? "word" : "words"}`;
         }
 
         function resetForm() {
           editingId = null;
           if (titleEl) titleEl.value = "";
           bodyEl.value = "";
-          saveBtn.textContent = "salva nota";
+          saveBtn.textContent = "save note";
           if (cancelBtn) cancelBtn.hidden = true;
           updateCount();
         }
@@ -1751,7 +1751,7 @@
           if (!filtered.length) {
             const empty = document.createElement("p");
             empty.className = "helper-text";
-            empty.textContent = entries.length ? "nessuna nota corrisponde al filtro." : "ancora nessuna nota salvata.";
+            empty.textContent = entries.length ? "no notes match this filter." : "no notes saved yet.";
             entriesEl.appendChild(empty);
             return;
           }
@@ -1813,7 +1813,7 @@
 
             const wc = document.createElement("span");
             const nWords = item.text.trim() ? item.text.trim().split(/\s+/).length : 0;
-            wc.textContent = `${nWords} ${nWords === 1 ? "parola" : "parole"}`;
+            wc.textContent = `${nWords} ${nWords === 1 ? "word" : "words"}`;
 
             const acts = document.createElement("div");
             acts.className = "dy-acts";
@@ -1821,13 +1821,13 @@
             const editBtn = document.createElement("button");
             editBtn.type = "button";
             editBtn.className = "dy-link";
-            editBtn.textContent = "modifica";
+            editBtn.textContent = "edit";
             editBtn.addEventListener("click", () => {
               editingId = item.id;
               if (titleEl) titleEl.value = item.title || "";
               bodyEl.value = item.text || "";
               if (moodEl && item.mood) moodEl.value = item.mood;
-              saveBtn.textContent = "aggiorna nota";
+              saveBtn.textContent = "update note";
               if (cancelBtn) cancelBtn.hidden = false;
               updateCount();
               bodyEl.focus();
@@ -1836,7 +1836,7 @@
             const delBtn = document.createElement("button");
             delBtn.type = "button";
             delBtn.className = "delete-note-btn";
-            delBtn.textContent = "elimina";
+            delBtn.textContent = "delete";
             delBtn.addEventListener("click", () => {
               entries = entries.filter((x) => x.id !== item.id);
               if (editingId === item.id) resetForm();
@@ -1873,6 +1873,7 @@
               dateLabel: new Date().toLocaleString("it-IT", {
                 day: "2-digit",
                 month: "2-digit",
+                year: "numeric",
                 hour: "2-digit",
                 minute: "2-digit",
               }),
@@ -1909,19 +1910,19 @@
       class="modal hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Conferma eliminazione brano"
+      aria-label="Confirm track deletion"
     >
       <div class="modal-card" style="max-width: 340px">
         <div class="window-header">
           <span class="win-title">⚠ DELETE_TRACK.EXE</span>
-          <button type="button" id="songConfirmCloseBtn" class="retro-btn small-btn pink-accent" aria-label="Chiudi">
+          <button type="button" id="songConfirmCloseBtn" class="retro-btn small-btn pink-accent" aria-label="Close">
             ✕
           </button>
         </div>
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px; text-align: center">
-          <p id="songConfirmText" class="helper-text" style="margin: 0; font-weight: 700">sicuro????</p>
+          <p id="songConfirmText" class="helper-text" style="margin: 0; font-weight: 700">are you sure????</p>
           <div class="diary-actions" style="justify-content: center; gap: 10px">
-            <button type="button" id="songConfirmYesBtn" class="retro-btn pink-accent">SÌ</button>
+            <button type="button" id="songConfirmYesBtn" class="retro-btn pink-accent">YES</button>
             <button type="button" id="songConfirmNoBtn" class="retro-btn green-accent">NO</button>
           </div>
         </div>

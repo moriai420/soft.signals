@@ -349,7 +349,7 @@ async function applyStyleConfig(styleCfg) {
         return;
       }
     } catch (err) {
-      console.warn("Errore caricamento sfondo salvato:", err);
+      console.warn("Error loading saved background:", err);
     }
   }
 
@@ -483,10 +483,10 @@ saveSetupBtn?.addEventListener("click", async () => {
   const pinVal = (setupPinInput?.value || "").trim();
   const pinConfirm = (setupPinConfirmInput?.value || "").trim();
   if (!/^\d{4,6}$/.test(pinVal)) {
-    return flash(setupMsg, "inserisci un PIN da 4 a 6 cifre numeriche");
+    return flash(setupMsg, "enter a PIN with 4–6 digits");
   }
   if (pinVal !== pinConfirm) {
-    return flash(setupMsg, "i due PIN non coincidono");
+    return flash(setupMsg, "the two PINs don't match");
   }
 
   saveSetupBtn.disabled = true;
@@ -499,7 +499,7 @@ saveSetupBtn?.addEventListener("click", async () => {
       const file = setupBgFileInput?.files?.[0];
       if (!file) {
         saveSetupBtn.disabled = false;
-        return flash(setupMsg, "scegli un'immagine per lo sfondo");
+        return flash(setupMsg, "choose a background image");
       }
       const blob = await fileToImageBlob(file, 1600, 0.85);
       const newRef = await storeBlob("bg", blob);
@@ -520,7 +520,7 @@ saveSetupBtn?.addEventListener("click", async () => {
     const savedPinOk = await saveNewPin(pinVal);
     if (!savedStyleOk || !savedPinOk) {
       saveSetupBtn.disabled = false;
-      return flash(setupMsg, "impossibile salvare in questo browser/modalità");
+      return flash(setupMsg, "can't save in this browser/mode");
     }
 
     await applyStyleConfig(nextStyle);
@@ -530,7 +530,7 @@ saveSetupBtn?.addEventListener("click", async () => {
     applyUnlockedState();
   } catch (err) {
     console.error("Errore salvataggio setup:", err);
-    flash(setupMsg, "errore durante il salvataggio");
+    flash(setupMsg, "error while saving");
   }
   saveSetupBtn.disabled = false;
 });
@@ -555,7 +555,7 @@ function openPrefModal() {
   if (confirmPinChangeInput) confirmPinChangeInput.value = "";
   if (prefMsg) prefMsg.textContent = "";
   const offlineStatusText = document.getElementById("offlineStatusText");
-  if (offlineStatusText) offlineStatusText.textContent = "stato cache: —";
+  if (offlineStatusText) offlineStatusText.textContent = "cache status: —";
   prefModal.classList.remove("hidden");
 }
 
@@ -596,7 +596,7 @@ saveStylePrefBtn?.addEventListener("click", async () => {
   await applyStyleConfig(updated);
   pushColorsToGameFrames(updated.primaryColor, updated.secondaryColor, true);
   if (prefBgFileInput) prefBgFileInput.value = "";
-  flash(prefMsg, "stile salvato ✓");
+  flash(prefMsg, "style saved ✓");
 });
 
 changePinBtn?.addEventListener("click", async () => {
@@ -605,20 +605,20 @@ changePinBtn?.addEventListener("click", async () => {
   const confVal = (confirmPinChangeInput?.value || "").trim();
 
   if (!(await verifySavedPin(curVal))) {
-    return flash(prefMsg, "PIN attuale non valido");
+    return flash(prefMsg, "current PIN is invalid");
   }
   if (!/^\d{4,6}$/.test(nextVal)) {
-    return flash(prefMsg, "il nuovo PIN deve avere da 4 a 6 cifre");
+    return flash(prefMsg, "the new PIN must be 4–6 digits");
   }
   if (nextVal !== confVal) {
-    return flash(prefMsg, "la conferma del nuovo PIN non coincide");
+    return flash(prefMsg, "new PIN confirmation doesn't match");
   }
 
   await saveNewPin(nextVal);
   curPinChangeInput.value = "";
   newPinChangeInput.value = "";
   confirmPinChangeInput.value = "";
-  flash(prefMsg, "PIN aggiornato ✓");
+  flash(prefMsg, "PIN updated ✓");
 });
 
 
@@ -626,14 +626,14 @@ const resetPinBtn = document.getElementById("resetPinBtn");
 resetPinBtn?.addEventListener("click", async () => {
   const curVal = (curPinChangeInput?.value || "").trim();
   if (!(await verifySavedPin(curVal))) {
-    return flash(prefMsg, "inserisci il PIN attuale per resettarlo");
+    return flash(prefMsg, "enter the current PIN to reset it");
   }
-  if (!confirm("Sicuro? Cancelli il PIN e al prossimo accesso rifarai il setup.")) return;
+  if (!confirm("Are you sure? This clears the PIN and you'll do setup again next time.")) return;
   try {
     localStorage.removeItem(PIN_RECORD_KEY);
     sessionStorage.removeItem(SESSION_UNLOCK_KEY);
   } catch {}
-  flash(prefMsg, "PIN resettato — ricarico…");
+  flash(prefMsg, "PIN reset — reloading…");
   setTimeout(() => location.reload(), 700);
 });
 
@@ -713,13 +713,13 @@ async function offlineCheck() {
     }
   });
   if (result.timeout) {
-    setOfflineStatus("nessuna risposta dal service worker — riprova");
-    flash(prefMsg, "timeout: aggiorna la pagina e riprova");
+    setOfflineStatus("no response from service worker — try again");
+    flash(prefMsg, "timeout: refresh the page and try again");
     return;
   }
   if (result.error) {
-    setOfflineStatus("errore di comunicazione col service worker");
-    flash(prefMsg, "errore offline");
+    setOfflineStatus("service worker communication error");
+    flash(prefMsg, "offline error");
     return;
   }
   const missing = Array.isArray(result.missing) ? result.missing : [];
@@ -766,8 +766,8 @@ async function offlineSave() {
       }
     } catch (err) {
       console.error(err);
-      setOfflineStatus("errore durante il salvataggio");
-      flash(prefMsg, "errore salvataggio offline");
+      setOfflineStatus("error while saving");
+      flash(prefMsg, "offline save error");
     }
     if (btn) btn.disabled = false;
     return;
@@ -817,8 +817,8 @@ async function offlineSave() {
     }
   } catch (err) {
     console.error(err);
-    setOfflineStatus("errore o timeout — riprova online");
-    flash(prefMsg, "errore salvataggio offline");
+    setOfflineStatus("error or timeout — try again online");
+    flash(prefMsg, "offline save error");
   }
   if (btn) btn.disabled = false;
 }
@@ -826,14 +826,14 @@ async function offlineSave() {
 document.getElementById("checkOfflineBtn")?.addEventListener("click", () => {
   offlineCheck().catch((err) => {
     console.error(err);
-    flash(prefMsg, "errore controllo offline");
+    flash(prefMsg, "offline check error");
   });
 });
 
 document.getElementById("saveOfflineBtn")?.addEventListener("click", () => {
   offlineSave().catch((err) => {
     console.error(err);
-    flash(prefMsg, "errore salvataggio offline");
+    flash(prefMsg, "offline save error");
   });
 });
 
@@ -1123,7 +1123,7 @@ importBackupFile?.addEventListener("change", async () => {
     if (!places.length) {
       const empty = document.createElement("p");
       empty.className = "helper-text";
-      empty.textContent = "nessuna mappa salvata ancora: premi + per aggiungere i link che vuoi.";
+      empty.textContent = "no maps saved yet: press +.";
       listEl.appendChild(empty);
       return;
     }
@@ -1138,7 +1138,7 @@ importBackupFile?.addEventListener("change", async () => {
       const title = document.createElement("div");
       title.className = "todo-title";
       title.style.fontWeight = "700";
-      title.textContent = item.title || "mappa senza titolo";
+      title.textContent = item.title || "mappa wout title";
 
       const link = document.createElement("a");
       link.href = item.url;
@@ -1148,7 +1148,7 @@ importBackupFile?.addEventListener("change", async () => {
       link.style.display = "inline-block";
       link.style.marginTop = "6px";
       link.style.textDecoration = "none";
-      link.textContent = "↗ APRI MAPPA";
+      link.textContent = "↗ open map";
 
       main.append(title);
       if (item.note) {
@@ -1166,7 +1166,7 @@ importBackupFile?.addEventListener("change", async () => {
       delBtn.type = "button";
       delBtn.className = "delete-note-btn";
       delBtn.textContent = "✕";
-      delBtn.setAttribute("aria-label", "Elimina mappa");
+      delBtn.setAttribute("aria-label", "delete map");
       delBtn.addEventListener("click", () => {
         places.splice(idx, 1);
         savePlaces();
@@ -1195,10 +1195,10 @@ importBackupFile?.addEventListener("change", async () => {
     const note = (noteInput?.value || "").trim();
 
     if (!title && !url) {
-      return flash(msgEl, "inserisci almeno un nome o un link.");
+      return flash(msgEl, "enter at least a name or a link.");
     }
     if (!url) {
-      return flash(msgEl, "inserisci un link valido.");
+      return flash(msgEl, "enter a valid link.");
     }
 
     places.unshift({
@@ -1306,9 +1306,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
   const DEFAULT_GALLERIES = [
     {
       id: "gal_default_1",
-      title: "ricordi",
+      title: "memories",
       date: "",
-      desc: "galleria personale",
+      desc: "personal gallery",
       trackId: "",
       photos: ["assets/foto/sfondo.jpg"],
     },
@@ -1437,7 +1437,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     if (!galleries.length) {
       const p = document.createElement("p");
       p.className = "helper-text";
-      p.textContent = "nessuna galleria presente: premi + per crearne una.";
+      p.textContent = "nessuna gallery presente: premi + per crearne una.";
       gridEl.appendChild(p);
       return;
     }
@@ -1482,7 +1482,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     activeGalleryIdx = idx;
     activePhotoIdx = 0;
 
-    if (modalTitle) modalTitle.textContent = gal.title || "galleria";
+    if (modalTitle) modalTitle.textContent = gal.title || "gallery";
     if (modalDate) modalDate.textContent = gal.date ? `📅 ${gal.date}` : "";
     if (modalDesc) modalDesc.textContent = gal.desc || "";
 
@@ -1527,12 +1527,12 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     const photos = [...fileRefs, ...urlRefs];
 
     if (!title && !photos.length) {
-      return setMsg(msgEl, "inserisci almeno un titolo o una foto.");
+      return setMsg(msgEl, "enter at least a title or a photo.");
     }
 
     galleries.unshift({
       id: `gal_${Date.now().toString(36)}`,
-      title: title || "nuova galleria",
+      title: title || "new gallery",
       date,
       desc,
       trackId,
@@ -1547,7 +1547,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     if (descInput) descInput.value = "";
     if (photosFileInput) photosFileInput.value = "";
     if (photoUrlInput) photoUrlInput.value = "";
-    setMsg(msgEl, "galleria creata ✓");
+    setMsg(msgEl, "gallery created ✓");
   });
 
   resetBtn?.addEventListener("click", async () => {
@@ -1559,7 +1559,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     galleries = [...DEFAULT_GALLERIES];
     saveGalleries();
     await renderGrid();
-    setMsg(msgEl, "gallerie ripristinate ✓");
+    setMsg(msgEl, "galleries restored ✓");
   });
 
   closeModalBtn?.addEventListener("click", closeGalleryModal);
@@ -1615,14 +1615,14 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     saveGalleries();
     await updateModalPhoto();
     await renderGrid();
-    setMsg(editMsgEl, "foto rimossa ✓");
+    setMsg(editMsgEl, "photo removed ✓");
   });
 
   saveEditsBtn?.addEventListener("click", async () => {
     const gal = galleries[activeGalleryIdx];
     if (!gal) return;
 
-    gal.title = (editTitleInput?.value || "").trim() || gal.title || "galleria";
+    gal.title = (editTitleInput?.value || "").trim() || gal.title || "gallery";
     gal.date = (editDateInput?.value || "").trim();
     gal.desc = (editDescInput?.value || "").trim();
     gal.trackId = editTrackSelect?.value || "";
@@ -1642,7 +1642,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
 
     await updateModalPhoto();
     await renderGrid();
-    setMsg(editMsgEl, "modifiche salvate ✓");
+    setMsg(editMsgEl, "changes saved ✓");
   });
 
   deleteGalleryBtn?.addEventListener("click", async () => {
@@ -1778,8 +1778,8 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     const tr = tracks[currentIndex];
     saveTracks();
 
-    if (titleEl) titleEl.textContent = tr.title || "brano senza titolo";
-    if (artistEl) artistEl.textContent = tr.artist || "artista sconosciuto";
+    if (titleEl) titleEl.textContent = tr.title || "untitled track";
+    if (artistEl) artistEl.textContent = tr.artist || "unknown artist";
 
     const coverSrc = await resolveMediaRef(tr.cover, "assets/foto/cover1.gif");
     if (coverEl) {
@@ -1823,7 +1823,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       delBtn.type = "button";
       delBtn.className = "delete-note-btn";
       delBtn.textContent = "✕";
-      delBtn.setAttribute("aria-label", "Elimina brano");
+      delBtn.setAttribute("aria-label", "Delete track");
       const confirmModal = document.getElementById("songConfirmModal");
       const confirmText = document.getElementById("songConfirmText");
       const confirmYesBtn = document.getElementById("songConfirmYesBtn");
@@ -1833,12 +1833,12 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       function askDeleteTrack(trackTitle) {
         return new Promise((resolve) => {
           if (!confirmModal || !confirmYesBtn || !confirmNoBtn) {
-            resolve(window.confirm(`sicuro???? vuoi eliminare "${trackTitle}"?`));
+            resolve(window.confirm(`are you sure???? delete "${trackTitle}"?`));
             return;
           }
 
           if (confirmText) {
-            confirmText.textContent = trackTitle ? `sicuro???? eliminare "${trackTitle}"?` : "sicuro????";
+            confirmText.textContent = trackTitle ? `are you sure???? delete "${trackTitle}"?` : "are you sure????";
           }
 
           confirmModal.classList.remove("hidden");
@@ -1956,7 +1956,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
   addTrackBtn?.addEventListener("click", async () => {
     const audioFile = fileInput?.files?.[0];
     if (!audioFile) {
-      return setMsg("seleziona un file audio MP3.");
+      return setMsg("select an MP3 audio file.");
     }
 
     addTrackBtn.disabled = true;
@@ -1969,7 +1969,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       }
 
       const rawName = audioFile.name.replace(/\.[^/.]+$/, "");
-      const title = (titleInput?.value || "").trim() || rawName || "nuovo brano";
+      const title = (titleInput?.value || "").trim() || rawName || "new track";
       const artist = (artistInput?.value || "").trim() || "locale";
 
       tracks.push({
@@ -1989,9 +1989,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       if (artistInput) artistInput.value = "";
       if (coverFileInput) coverFileInput.value = "";
       if (coverUrlInput) coverUrlInput.value = "";
-      setMsg("brano aggiunto ✓");
+      setMsg("track added ✓");
     } catch {
-      setMsg("errore durante il salvataggio del brano.");
+      setMsg("error while saving the track.");
     }
     addTrackBtn.disabled = false;
   });
@@ -2003,7 +2003,7 @@ boxEl?.addEventListener("pointercancel", stopDrag);
     const urlVal = (editCoverUrlInput?.value || "").trim();
     const fileVal = editCoverFileInput?.files?.[0];
     if (!urlVal && !fileVal) {
-      return setMsg("scegli un file immagine o inserisci un URL copertina.");
+      return setMsg("choose an image file or enter a cover URL.");
     }
 
     saveCoverBtn.disabled = true;
@@ -2024,9 +2024,9 @@ boxEl?.addEventListener("pointercancel", stopDrag);
       }
       if (editCoverFileInput) editCoverFileInput.value = "";
       if (editCoverUrlInput) editCoverUrlInput.value = "";
-      setMsg("copertina aggiornata ✓");
+      setMsg("cover updated ✓");
     } catch {
-      setMsg("errore durante l'aggiornamento della copertina.");
+      setMsg("error updating the cover.");
     }
     saveCoverBtn.disabled = false;
   });

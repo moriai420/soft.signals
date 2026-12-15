@@ -27,7 +27,7 @@
 
   const lb = document.createElement("div");
   lb.id = "dyLightbox";
-  lb.innerHTML = '<button type="button">CHIUDI ✕</button><img alt="" />';
+  lb.innerHTML = '<button type="button">CLOSE ✕</button><img alt="" />';
   const lbImg = lb.querySelector("img");
   lb.addEventListener("click", () => { lb.classList.remove("open"); lbImg.removeAttribute("src"); });
   document.body.appendChild(lb);
@@ -43,7 +43,7 @@
     const box = document.createElement("div");
     box.className = "dy-photos";
     const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "retro-btn"; btn.textContent = "📷 aggiungi foto";
+    btn.type = "button"; btn.className = "retro-btn"; btn.textContent = "📷 add photos";
     btn.addEventListener("click", () => input.click());
     box.append(btn, input, preview);
     actions.parentNode.insertBefore(box, actions);
@@ -72,7 +72,7 @@
         }
         resolve(out);
       };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("immagine non leggibile")); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable image")); };
       img.src = url;
     });
   }
@@ -82,7 +82,7 @@
     foto.forEach((src, i) => {
       const t = document.createElement("div"); t.className = "dy-thumb";
       const im = document.createElement("img"); im.src = src; im.alt = "";
-      const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "togli foto");
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "remove photo");
       x.addEventListener("click", () => { foto.splice(i, 1); disegnaAnteprima(); });
       t.append(im, x); preview.appendChild(t);
     });
@@ -92,12 +92,12 @@
     const files = Array.from(input.files || []);
     input.value = "";
     for (const f of files) {
-      if (foto.length >= MAX_FOTO) { alert(`Massimo ${MAX_FOTO} foto per nota.`); break; }
+      if (foto.length >= MAX_FOTO) { alert(`Maximum ${MAX_FOTO} photos per note.`); break; }
       try {
         const d = await comprimi(f);
-        if (size(foto) + d.length > MAX_NOTA_CHARS) { alert("Le foto di questa nota sono troppo pesanti: togline una."); break; }
+        if (size(foto) + d.length > MAX_NOTA_CHARS) { alert("These photos are too large for one note: remove one."); break; }
         foto.push(d);
-      } catch { alert("Non riesco a leggere questa foto."); }
+      } catch { alert("Can't read this photo."); }
     }
     disegnaAnteprima();
   });
@@ -111,7 +111,7 @@
     const g = document.createElement("div");
     g.className = "dy-gallery" + (arr.length === 1 ? " uno" : "");
     arr.forEach((src) => {
-      const im = document.createElement("img"); im.src = src; im.alt = "foto della nota"; im.loading = "lazy";
+      const im = document.createElement("img"); im.src = src; im.alt = "note photo"; im.loading = "lazy";
       im.addEventListener("click", (ev) => { ev.stopPropagation(); if (card.classList.contains("dy-blurred") && !card.classList.contains("dy-revealed")) return; zoom(src); });
       g.appendChild(im);
     });

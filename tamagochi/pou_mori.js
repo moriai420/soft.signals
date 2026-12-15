@@ -136,7 +136,7 @@ setInterval(() => {
     pet.hunger = clamp(pet.hunger - 0.5);
     if (pet.energy >= 100) {
       pet.sleeping = false;
-      say("Sveglio e carico!", "happy", 2.4);
+      say("Awake and charged!", "happy", 2.4);
     }
   } else {
     pet.hunger = clamp(pet.hunger - 1);
@@ -149,15 +149,15 @@ setInterval(() => {
 }, 14000);
 
 function startMiniGame() {
-  if (pet.sleeping) return say("Zzz... prima sveglialo!", "sleep", 1.8);
-  if (pet.energy < 10) return say("Troppo stanco per il minigioco!", "sad", 2.0);
+  if (pet.sleeping) return say("Zzz... wake them up first!", "sleep", 1.8);
+  if (pet.energy < 10) return say("Too tired for the minigame!", "sad", 2.0);
   miniActive = true;
   miniScore = 0;
   catcherX = 150;
   drops = [];
   miniScoreEl.textContent = "0";
   miniGameBar.classList.remove("hidden");
-  pouBubble.textContent = "Trascina o tocca sinistra/destra per prendere 🍆!";
+  pouBubble.textContent = "Drag or tap left/right to catch 🍆!";
   beep(700, 0.1, "square");
 }
 
@@ -172,14 +172,14 @@ function stopMiniGame() {
     pet.bestMini = miniScore;
   }
   syncBars();
-  say(`Finito! Presi ${miniScore} 🍆!`, "happy", 2.5);
+  say(`Done! Caught ${miniScore} 🍆!`, "happy", 2.5);
 }
 
 stopMiniBtn.addEventListener("click", stopMiniGame);
 
 document.getElementById("btnFeed").addEventListener("click", () => {
   if (miniActive) stopMiniGame();
-  if (pet.sleeping) return say("Sta dormendo zzz...", "sleep", 1.8);
+  if (pet.sleeping) return say("Sleeping zzz...", "sleep", 1.8);
   pet.hunger = clamp(pet.hunger + 22);
   pet.clean = clamp(pet.clean - 5);
   pet.xp += 10;
@@ -193,7 +193,7 @@ document.getElementById("btnFeed").addEventListener("click", () => {
   }
   beep(580, 0.1, "triangle");
   syncBars();
-  say("Gnam! Buonissima!", "happy", 2.2);
+  say("Yum! Delicious!", "happy", 2.2);
 });
 
 document.getElementById("btnPlay").addEventListener("click", startMiniGame);
@@ -202,7 +202,7 @@ document.getElementById("btnSleep").addEventListener("click", () => {
   if (miniActive) stopMiniGame();
   pet.sleeping = !pet.sleeping;
   beep(pet.sleeping ? 320 : 640, 0.14, "sine");
-  say(pet.sleeping ? "Buonanotte... zzz" : "Buongiorno!", pet.sleeping ? "sleep" : "happy", 2.2);
+  say(pet.sleeping ? "Good night... zzz" : "Good morning!", pet.sleeping ? "sleep" : "happy", 2.2);
   savePet();
 });
 
@@ -221,7 +221,7 @@ document.getElementById("btnWash").addEventListener("click", () => {
   }
   beep(880, 0.08, "sine");
   syncBars();
-  say("Tutto pulito e profumato!", "happy", 2.2);
+  say("All clean and fresh!", "happy", 2.2);
 });
 
 function updatePointerX(clientX) {
@@ -236,12 +236,12 @@ canvas.addEventListener("pointerdown", (e) => {
     updatePointerX(e.clientX);
     return;
   }
-  if (pet.sleeping) return say("Shhh... sta dormendo", "sleep", 1.6);
+  if (pet.sleeping) return say("Shhh... sleeping", "sleep", 1.6);
   pet.fun = clamp(pet.fun + 6);
   pet.xp += 5;
   beep(660, 0.07, "triangle");
   syncBars();
-  say("Solletico! hehe", "happy", 1.6);
+  say("Tickles! hehe", "happy", 1.6);
 });
 
 canvas.addEventListener("pointermove", (e) => {
@@ -255,7 +255,7 @@ document.getElementById("pouResetBtn").addEventListener("click", () => {
   miniGameBar.classList.add("hidden");
   pet = defaultState();
   syncBars();
-  say("Nuovo Pou nato!", "happy", 2.2);
+  say("New Pou born!", "happy", 2.2);
 });
 
 function currentMood() {

@@ -66,7 +66,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="bar"><span>PUNTI <b id="sc">0</b></span><span>COMBO <b id="cb">0</b></span><span>BEST <b id="hi">0</b></span></div>
+  <div class="bar"><span>SCORE <b id="sc">0</b></span><span>COMBO <b id="cb">0</b></span><span>BEST <b id="hi">0</b></span></div>
   <canvas id="c" width="360" height="560"></canvas>
 </div>
 <script>
@@ -117,9 +117,9 @@ function place(p, gx, gy) {
     rows.forEach((r) => { for (let x = 0; x < N; x++) { burst(x, r, grid[r][x]); grid[r][x] = 0; } });
     cols.forEach((c) => { for (let y = 0; y < N; y++) { if (grid[y][c]) burst(c, y, grid[y][c]); grid[y][c] = 0; } });
     const pts = n * 10 * n + (streak > 1 ? streak * 10 : 0); score += pts;
-    say(n >= 3 ? "BLAST x" + n + "!" : n === 2 ? "DOPPIO! +" + pts : "+" + pts);
+    say(n >= 3 ? "BLAST x" + n + "!" : n === 2 ? "DOUBLE! +" + pts : "+" + pts);
   } else streak = 0;
-  if (grid.every((r) => r.every((v) => !v))) { score += 300; say("TUTTO PULITO! +300"); }
+  if (grid.every((r) => r.every((v) => !v))) { score += 300; say("ALL CLEAR! +300"); }
   if (tray.every((q) => q.used)) refill();
   if (!tray.some((q) => !q.used && fitsAnywhere(q.s))) { state = "over"; if (score > hi) { hi = score; localStorage.setItem(HI_KEY, hi); } }
   sync();
@@ -174,8 +174,8 @@ function draw() {
     g.fillStyle = "rgba(0,0,0,.62)"; g.fillRect(GX - 4, 170, N * CS + 8, 130);
     g.fillStyle = T.primary; g.font = "bold 24px 'Space Mono',monospace"; g.fillText(state === "title" ? "BLOCK BLASTER" : "GAME OVER", W / 2, 215);
     g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace";
-    g.fillText(state === "title" ? "trascina i blocchi sulla griglia" : "punti " + score, W / 2, 245); g.fillText(state === "title" ? "completa righe e colonne!" : "tocca per ripartire", W / 2, 265);
-    g.fillText("tocca per " + (state === "title" ? "iniziare" : "riprovare"), W / 2, 285);
+    g.fillText(state === "title" ? "drag blocks onto the grid" : "score " + score, W / 2, 245); g.fillText(state === "title" ? "clear rows and columns!" : "tap to restart", W / 2, 265);
+    g.fillText("tap to " + (state === "title" ? "start" : "try again"), W / 2, 285);
   }
 }
 let last = 0;
