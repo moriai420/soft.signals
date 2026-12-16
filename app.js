@@ -147,6 +147,7 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
   if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
+  
 // ==========================================
 // PIN PERSISTENTE + CAMBIO PIN + STILE INIZIALE
 // ==========================================
@@ -2079,3 +2080,450 @@ boxEl?.addEventListener("pointercancel", stopDrag);
 
   loadTrack(currentIndex, false);
 })();
+
+// ==========================================
+// DIARIO (note, contatori, tag)
+// ==========================================
+const DIARY_KEY = "soft_signal_diary_entries_v1";
+const DIARY_DRAFT_KEY = "nfc_private_diary_draft_v1";
+const DIARY_BLUR_KEY = "nfc_private_diary_blur_v1";
+const diaryInput = document.getElementById("diaryInput");
+const diaryTitle = document.getElementById("diaryTitle");
+const diaryMood = document.getElementById("diaryMood");
+const saveDiaryBtn = document.getElementById("saveDiaryBtn");
+const exportDiaryBtn = document.getElementById("exportDiaryBtn");
+const diaryEntriesEl = document.getElementById("diaryEntries");
+const dyStats = document.getElementById("dyStats");
+const dyToday = document.getElementById("dyToday");
+const dyCount = document.getElementById("dyCount");
+const dyDraft = document.getElementById("dyDraft");
+const dyCancelBtn = document.getElementById("dyCancelBtn");
+const dyPromptBtn = document.getElementById("dyPromptBtn");
+const dySearch = document.getElementById("dySearch");
+const dyMoodFilter = document.getElementById("dyMoodFilter");
+const dyFavFilter = document.getElementById("dyFavFilter");
+const dyBlurBtn = document.getElementById("dyBlurBtn");
+
+const DY_PROMPTS = [
+  "una cosa che oggi mi ha fatto sorridere...",
+  "se potessi dire una cosa senza conseguenze, direi...",
+  "oggi sono grata per...",
+  "una cosa che sto rimandando e perche'...",
+  "la canzone che mi descrive oggi e'...",
+  "una persona a cui penso e cosa vorrei dirle...",
+  "cosa mi farebbe stare meglio adesso?",
+  "una piccola vittoria di oggi...",
+  "una paura che ho e cosa direbbe la me di tra un anno...",
+  "il momento migliore della giornata e' stato...",
+  "una cosa che voglio fare prima della fine del mese...",
+  "oggi mi sono sentita... perche'...",
+];
+
+let dyEditingId = null;
+let dyFavOnly = false;
+let dyBlur = localStorage.getItem(DIARY_BLUR_KEY) === "1";
+let dyDraftTimer = null;
+
+function dyNormalize(e) {
+  const ts = e.ts || parseInt(String(e.id).split("-")[0], 10) || Date.now();
+  return { ...e, ts, title: e.title || "", fav: Boolean(e.fav), edited: Boolean(e.edited) };
+}
+
+function getDiaryEntries() {
+  try {
+    const list = JSON.parse(localStorage.getItem(DIARY_KEY) || "[]");
+    return Array.isArray(list) ? list.map(dyNormalize) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDiaryEntries(entries) {
+  try {
+    localStorage.setItem(DIARY_KEY, JSON.stringify(entries));
+  } catch (err) {
+    alert("Memoria piena: non riesco a salvare. Togli qualche foto o elimina una nota vecchia.");
+    throw err;
+  }
+  if (window.dySyncPush) window.dySyncPush(entries);
+}
+
+function deleteDiaryEntry(id) {
+  if (!confirm("delete this note? this can't be undone.")) return;
+  saveDiaryEntries(getDiaryEntries().filter((item) => item.id !== id));
+  if (dyEditingId === id) dyResetForm();
+  renderDiaryEntries();
+}
+
+function applyMoodPublishedStyle() {
+  if (!diaryMood) return;
+  diaryMood.classList.add("diary-published-text");
+  diaryMood.style.setProperty("color", "#ff4fa3", "important");
+  diaryMood.style.setProperty("font-weight", "bold", "important");
+}
+
+const dyWords = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+const dyDayKey = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+function dyMoodClass(m) {
+  const s = String(m).toLowerCase();
+  if (s.includes("chill")) return "dy-m-chill";
+  if (s.includes("happy")) return "dy-m-happy";
+  if (s.includes("overthinker")) return "dy-m-over";
+  if (s.includes("power")) return "dy-m-power";
+  if (s.includes("tired")) return "dy-m-tired";
+  return "";
+}
+
+function dyDayLabel(ts) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - d) / 86400000);
+  if (diff === 0) return "oggi";
+  if (diff === 1) return "ieri";
+  return new Date(ts).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+function dyRenderStats(entries) {
+  if (!dyStats) return;
+  const days = new Set(entries.map((e) => dyDayKey(e.ts)));
+  let streak = 0;
+  const cur = new Date();
+  if (!days.has(dyDayKey(cur.getTime()))) cur.setDate(cur.getDate() - 1);
+  while (days.has(dyDayKey(cur.getTime()))) {
+    streak++;
+    cur.setDate(cur.getDate() - 1);
+  }
+  const counts = {};
+  entries.forEach((e) => {
+    counts[e.mood] = (counts[e.mood] || 0) + 1;
+  });
+  const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const words = entries.reduce((a, e) => a + dyWords(e.text), 0);
+  dyStats.innerHTML = "";
+  [
+    [String(entries.length), "notes"],
+    [`${streak}🔥`, "streak"],
+    [String(words), "words"],
+    [top ? top : "-", "top mood"],
+  ].forEach(([v, l]) => {
+    const box = document.createElement("div");
+    box.className = "dy-stat";
+    const b = document.createElement("b");
+    b.textContent = v;
+    if (l === "top mood" && top) b.className = `dy-mood ${dyMoodClass(top)}`;
+    const s = document.createElement("span");
+    s.textContent = l;
+    box.append(b, s);
+    dyStats.appendChild(box);
+  });
+}
+
+function renderDiaryEntries() {
+  if (!diaryEntriesEl) return;
+  const all = getDiaryEntries();
+  dyRenderStats(all);
+  diaryEntriesEl.innerHTML = "";
+
+  if (all.length === 0) {
+    diaryEntriesEl.innerHTML = `<p class="helper-text">no notes saved yet.</p>`;
+    return;
+  }
+
+  const q = (dySearch ? dySearch.value : "").trim().toLowerCase();
+  const mf = dyMoodFilter ? dyMoodFilter.value : "";
+  const entries = all.filter(
+    (e) =>
+      (!mf || e.mood === mf) &&
+      (!q || `${e.title} ${e.text} ${e.mood}`.toLowerCase().includes(q)),
+  );
+  if (entries.length === 0) {
+    diaryEntriesEl.innerHTML = `<p class="helper-text">no notes match this search ( ・_・)</p>`;
+    return;
+  }
+
+  let lastDay = "";
+  entries.forEach((entry) => {
+    const dk = dyDayKey(entry.ts);
+    if (dk !== lastDay) {
+      lastDay = dk;
+      const h = document.createElement("div");
+      h.className = "dy-day";
+      h.textContent = dyDayLabel(entry.ts);
+      diaryEntriesEl.appendChild(h);
+    }
+
+    const card = document.createElement("article");
+    card.className = "diary-note dy-note" + (dyBlur ? " dy-blurred" : "");
+
+    const head = document.createElement("div");
+    head.className = "diary-note-head";
+    const meta = document.createElement("div");
+    meta.className = "dy-meta";
+    const time = document.createElement("span");
+    time.className = "dy-time";
+    time.textContent =
+      new Date(entry.ts).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) +
+      (entry.edited ? " · edited" : "");
+    const mood = document.createElement("span");
+    mood.className = `dy-mood ${dyMoodClass(entry.mood)}`;
+    mood.textContent = entry.mood;
+    meta.append(time, mood);
+
+    head.append(meta);
+    card.appendChild(head);
+
+    if (entry.title) {
+      const t = document.createElement("div");
+      t.className = "dy-title";
+      t.textContent = entry.title;
+      card.appendChild(t);
+    }
+    const body = document.createElement("div");
+    body.className = "dy-body";
+    body.textContent = entry.text;
+    card.appendChild(body);
+    if (Array.isArray(entry.tags) && entry.tags.length) {
+      const row = document.createElement("div");
+      row.className = "dy-tags";
+      entry.tags.forEach((t) => {
+        const chip = document.createElement("span");
+        chip.className = "dy-tag";
+        chip.textContent = "#" + t;
+        row.appendChild(chip);
+      });
+      card.appendChild(row);
+    }
+    // se le foto danno errore, la nota si vede lo stesso
+    try {
+      if (window.dyFotoRender) dyFotoRender(card, entry.photos);
+    } catch (err) {
+      console.error("Errore foto nota:", err);
+    }
+
+    const foot = document.createElement("div");
+    foot.className = "dy-foot";
+    const wc = document.createElement("span");
+    wc.textContent = `${dyWords(entry.text)} words`;
+    const acts = document.createElement("span");
+    acts.className = "dy-acts";
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "dy-link";
+    editBtn.textContent = "edit";
+    editBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      dyStartEdit(entry);
+    });
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "delete-note-btn";
+    delBtn.textContent = "delete";
+    delBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      deleteDiaryEntry(entry.id);
+    });
+    acts.append(editBtn, delBtn);
+    foot.append(wc, acts);
+    card.appendChild(foot);
+
+    card.addEventListener("click", () => {
+      if (dyBlur) card.classList.toggle("dy-revealed");
+    });
+    diaryEntriesEl.appendChild(card);
+  });
+}
+
+// i tag li gestisce questo file (star-features.js non li tocca)
+window.SS_APP_TAGS = true;
+function dyTagsInput() {
+  let input = document.getElementById("diaryTags");
+  if (!input && diaryTitle) {
+    input = document.createElement("input");
+    input.type = "text";
+    input.id = "diaryTags";
+    input.className = "retro-select";
+    input.maxLength = 120;
+    input.placeholder = "tags, comma separated: school, love";
+    diaryTitle.after(input);
+  }
+  return input;
+}
+dyTagsInput();
+
+function dyUpdateCount() {
+  if (dyCount && diaryInput) dyCount.textContent = `${dyWords(diaryInput.value)} words`;
+}
+
+function dyResetForm() {
+  dyEditingId = null;
+  if (dyTagsInput()) dyTagsInput().value = "";
+  if (window.dyFotoReset) dyFotoReset();
+  if (diaryInput) diaryInput.value = "";
+  if (diaryTitle) diaryTitle.value = "";
+  if (saveDiaryBtn) saveDiaryBtn.textContent = "save note";
+  if (dyCancelBtn) dyCancelBtn.hidden = true;
+  localStorage.removeItem(DIARY_DRAFT_KEY);
+  if (dyDraft) dyDraft.textContent = "";
+  dyUpdateCount();
+}
+
+function dyStartEdit(entry) {
+  dyEditingId = entry.id;
+  if (dyTagsInput()) dyTagsInput().value = (Array.isArray(entry.tags) ? entry.tags : []).join(", ");
+  diaryInput.value = entry.text || "";
+  diaryTitle.value = entry.title || "";
+  diaryMood.value = entry.mood;
+  if (window.dyFotoLoad) dyFotoLoad(entry.photos);
+  saveDiaryBtn.textContent = "update note";
+  dyCancelBtn.hidden = false;
+  dyUpdateCount();
+  diaryInput.scrollIntoView({ behavior: "smooth", block: "center" });
+  diaryInput.focus();
+}
+
+function dySaveDraft() {
+  if (dyEditingId) return;
+  clearTimeout(dyDraftTimer);
+  dyDraftTimer = setTimeout(() => {
+    const text = diaryInput.value,
+      title = diaryTitle.value;
+    if (text.trim() || title.trim()) {
+      localStorage.setItem(DIARY_DRAFT_KEY, JSON.stringify({ text, title, mood: diaryMood.value }));
+      dyDraft.textContent = "draft saved ✓";
+    } else {
+      localStorage.removeItem(DIARY_DRAFT_KEY);
+      dyDraft.textContent = "";
+    }
+  }, 500);
+}
+
+if (saveDiaryBtn && diaryInput && diaryMood) {
+  if (dyToday)
+    dyToday.textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+
+  if (dyMoodFilter) {
+    dyMoodFilter.innerHTML =
+      `<option value="">tutti i mood</option>` +
+      Array.from(diaryMood.options)
+        .map((o) => `<option value="${o.value.replace(/"/g, "&quot;")}">${o.textContent}</option>`)
+        .join("");
+    dyMoodFilter.addEventListener("change", renderDiaryEntries);
+  }
+  if (dySearch) dySearch.addEventListener("input", renderDiaryEntries);
+  if (dyFavFilter)
+    dyFavFilter.addEventListener("click", () => {
+      dyFavOnly = !dyFavOnly;
+      dyFavFilter.setAttribute("aria-pressed", String(dyFavOnly));
+      dyFavFilter.classList.toggle("on", dyFavOnly);
+      renderDiaryEntries();
+    });
+  if (dyBlurBtn) {
+    dyBlurBtn.setAttribute("aria-pressed", String(dyBlur));
+    dyBlurBtn.classList.toggle("on", dyBlur);
+    dyBlurBtn.addEventListener("click", () => {
+      dyBlur = !dyBlur;
+      localStorage.setItem(DIARY_BLUR_KEY, dyBlur ? "1" : "0");
+      dyBlurBtn.setAttribute("aria-pressed", String(dyBlur));
+      dyBlurBtn.classList.toggle("on", dyBlur);
+      renderDiaryEntries();
+    });
+  }
+  if (dyPromptBtn)
+    dyPromptBtn.addEventListener("click", () => {
+      const p = DY_PROMPTS[Math.floor(Math.random() * DY_PROMPTS.length)];
+      diaryInput.value = diaryInput.value.trim() ? `${diaryInput.value.trim()}\n\n${p} ` : `${p} `;
+      dyUpdateCount();
+      dySaveDraft();
+      diaryInput.focus();
+    });
+  if (dyCancelBtn) dyCancelBtn.addEventListener("click", dyResetForm);
+
+  diaryInput.addEventListener("input", () => {
+    dyUpdateCount();
+    dySaveDraft();
+  });
+  diaryTitle.addEventListener("input", dySaveDraft);
+  diaryMood.addEventListener("change", dySaveDraft);
+
+  try {
+    const d = JSON.parse(localStorage.getItem(DIARY_DRAFT_KEY) || "null");
+    if (d && (d.text || d.title)) {
+      diaryInput.value = d.text || "";
+      diaryTitle.value = d.title || "";
+      if (d.mood) diaryMood.value = d.mood;
+      dyDraft.textContent = "draft restored";
+    }
+  } catch {}
+  dyUpdateCount();
+
+  saveDiaryBtn.addEventListener("click", () => {
+    const text = diaryInput.value.trim();
+    const fotos = window.dyFotoGet ? dyFotoGet() : [];
+    if (!text && !fotos.length) return;
+    const title = diaryTitle.value.trim();
+    const tags = String(dyTagsInput()?.value || "")
+      .split(/[,、，]/)
+      .map((t) => t.trim().replace(/^#+/, ""))
+      .filter(Boolean)
+      .slice(0, 12);
+
+    const entries = getDiaryEntries();
+
+    if (dyEditingId) {
+      const it = entries.find((x) => x.id === dyEditingId);
+      if (it) {
+        it.text = text;
+        it.title = title;
+        it.mood = diaryMood.value;
+        it.edited = true;
+        it.tags = tags;
+        it.photos = fotos;
+      }
+    } else {
+      const ts = Date.now();
+      entries.unshift({
+        id: `${ts}-${Math.random().toString(36).slice(2, 7)}`,
+        ts,
+        date: new Date(ts).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }),
+        mood: diaryMood.value,
+        title,
+        text,
+        tags,
+        published: true,
+        photos: fotos,
+      });
+    }
+
+    saveDiaryEntries(entries);
+    dyResetForm();
+    renderDiaryEntries();
+    applyMoodPublishedStyle();
+  });
+}
+
+if (exportDiaryBtn) {
+  exportDiaryBtn.addEventListener("click", () => {
+    const entries = getDiaryEntries();
+    const content = entries
+      .map(
+        (e) =>
+          `[${new Date(e.ts).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}] (${e.mood})${(e.tags || []).map((t) => " #" + t).join("")}\n${e.title ? e.title + "\n" : ""}${e.text}\n-------------------`,
+      )
+      .join("\n");
+    const blob = new Blob([content || "Nessuna nota salvata."], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "diario-privato.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+renderDiaryEntries();
