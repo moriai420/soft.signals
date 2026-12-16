@@ -292,7 +292,7 @@
     const unseen = SS && SS.news.unseen();
     if (unseen) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
     P.push(
-      { id: "welcome", t: "★ benvenuta", h: () => `<p>questo è il tuo spazio: musica, foto, minigiochi, un diario privato e qualche strumento utile.</p><p>tutto quello che scrivi, aggiungi o spunti resta salvato <b>sul tuo dispositivo</b> (non va online). se cambi telefono o cancelli i dati del browser, lo perdi: per questo c'è il <b>💾 backup</b>.</p><p>questo tutorial dura un minuto: usa <b>AVANTI</b> / <b>INDIETRO</b> qui sotto. lo riapri quando vuoi dall'icona <b>read-me.exe</b>.</p><p>vuoi vedere i bottoni uno per uno, con le frecce? premi qui sotto.</p>`, init: (root) => {
+      { id: "welcome", t: "★ benvenutx!", h: () => `<p>questo è il tuo spazio: musica, foto, minigiochi, un diario privato e qualche strumento utile.</p><p>tutto quello che scrivi, aggiungi o spunti resta salvato <b>sul tuo dispositivo</b> (non va online). se cambi telefono o cancelli i dati del browser, lo perdi: per questo c'è il <b>💾 backup</b>.</p><p>questo tutorial dura un minuto: usa <b>AVANTI</b> / <b>INDIETRO</b> qui sotto. lo riapri quando vuoi dall'icona <b>read-me.exe</b>.</p><p>vuoi vedere i bottoni uno per uno, con le frecce? premi qui sotto.</p>`, init: (root) => {
         if (!window.SSTour) return;
         const b = el("button", "rm-btn rm-accent rm-wide", "▶ TOUR CON LE FRECCE"); b.type = "button";
         b.addEventListener("click", () => { close(); window.SSTour.start(); });
