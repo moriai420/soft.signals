@@ -28,7 +28,7 @@
     aura:      "(◕‿◕) aura",
     habits:    "(•̀ᴗ•́)و habits",
     countdown: "(｀・ω・´) countdown",
-    style:     "✦ style",
+    style:     "✦ items wishlist",
   };
 
   // ── Habit helpers ─────────────────────────────────────────────────────────
@@ -80,10 +80,12 @@
         <button type="button" class="star-panel-item" data-star="style">${L.style}</button>
       </div>`;
 
-    const title = document.getElementById("siteBrandTitle");
-    const host  = title && title.parentElement;
+    // cerca il titolo anche se il sito non ha l'id "siteBrandTitle"
+    const title = document.getElementById("siteBrandTitle")
+      || document.querySelector(".brand-block .main-title, .top-bar .main-title, .top-bar h1");
+    const host  = title ? title.parentElement : document.querySelector(".brand-block, .top-bar");
     if (host) {
-      host.insertBefore(starWrap, title);
+      host.insertBefore(starWrap, title || host.firstChild);
     } else {
       document.body.appendChild(starWrap);
     }
@@ -165,7 +167,7 @@
 
     HABIT_SUGG.forEach(s => {
       const c=el("button","star-chip"); c.type="button"; c.textContent=`${s.emoji} ${s.name}`;
-      c.addEventListener("click",()=>{ const i=addPanel.querySelector("#hNameInput"); if(i){i.value=s.name; i.dataset.emoji=s.emoji;} i?.focus(); });
+      c.addEventListener("click",()=>{ const i=addPanel.querySelector("#hNameInput"); if(i) i.value=`${s.emoji} ${s.name}`; i?.focus(); });
       addPanel.querySelector("#hSugg").appendChild(c);
     });
 
@@ -195,11 +197,14 @@
     });
     addPanel.querySelector("#hAddBtn").addEventListener("click",()=>{
       const inp=addPanel.querySelector("#hNameInput");
-      const name=(inp?.value||"").trim(), msg=addPanel.querySelector("#hMsg");
+      const raw=(inp?.value||"").trim(), msg=addPanel.querySelector("#hMsg");
+      // il kaomoji si salva a parte, così non compare due volte nella lista
+      const picked=HABIT_SUGG.find(s=>raw.startsWith(s.emoji));
+      const name=picked?raw.slice(picked.emoji.length).trim():raw;
       if(!name){ if(msg) msg.textContent="type a name first."; return; }
-      const match=HABIT_SUGG.find(s=>s.name.toLowerCase()===name.toLowerCase());
-      lsSet(K.habits,[...getHabits(),{ id:`hb_${Date.now().toString(36)}`, name, emoji:match?match.emoji:(inp.dataset.emoji||"✓") }]);
-      if(inp){ inp.value=""; delete inp.dataset.emoji; }
+      const match=picked||HABIT_SUGG.find(s=>s.name.toLowerCase()===name.toLowerCase());
+      lsSet(K.habits,[...getHabits(),{ id:`hb_${Date.now().toString(36)}`, name, emoji:match?match.emoji:"✓" }]);
+      if(inp) inp.value="";
       if(msg) msg.textContent="added ✓";
       paint();
     });
@@ -499,9 +504,8 @@
       const st=lsGet(K.style,{})||{}, name=(st.ownerName||"").trim();
       const hour=new Date().getHours();
       const greet=hour<12?"good morning":hour<18?"good afternoon":"good evening";
-      const heroBg=st.homeHeroColor==="secondary"
-        ? (st.secondaryColor||cssVar("--green","#22b3a0"))
-        : (st.primaryColor   ||cssVar("--pink","#a98bec"));
+      // sempre i colori di QUESTO sito (quelli scelti dall'utente, se li ha cambiati)
+      const heroBg=st.homeHeroColor==="secondary" ? "var(--green)" : "var(--pink)";
 
       const hero=el("div","aw-hero");
       hero.style.background=heroBg;
@@ -517,8 +521,8 @@
         <div class="aw-clock" id="awClock"></div>
         <div class="aw-color-row" id="awColorRow">
           <span class="aw-color-label">color</span>
-          <button type="button" class="aw-swatch${st.homeHeroColor!=="secondary"?" on":""}" data-pick="primary" style="background:${esc(st.primaryColor||cssVar("--pink","#a98bec"))}"></button>
-          <button type="button" class="aw-swatch${st.homeHeroColor==="secondary"?" on":""}" data-pick="secondary" style="background:${esc(st.secondaryColor||cssVar("--green","#22b3a0"))}"></button>
+          <button type="button" class="aw-swatch${st.homeHeroColor!=="secondary"?" on":""}" data-pick="primary" style="background:var(--pink)"></button>
+          <button type="button" class="aw-swatch${st.homeHeroColor==="secondary"?" on":""}" data-pick="secondary" style="background:var(--green)"></button>
         </div>`;
       body.appendChild(hero);
 
@@ -640,6 +644,24 @@
   }
 
   function openStylePopup() {
+    // la wishlist è un pannello senza scheda nel menu in alto: lo attivo a mano
+    const wish=document.getElementById("tab-style");
+    if(wish){
+      closePanel();
+      document.querySelectorAll("main.viewport .panel").forEach(x=>x.classList.toggle("active",x===wish));
+      document.querySelectorAll(".tab-nav .tab-btn").forEach(b=>{ b.classList.remove("active"); b.setAttribute("aria-selected","false"); });
+      document.getElementById("box-style")?.classList.add("active");
+      // la finestra va direttamente dentro <main> e viene mostrata anche se il CSS la nasconde
+      const main=document.querySelector("main.viewport");
+      if(main && wish.parentElement!==main) main.appendChild(wish);
+      const forced=[wish,document.getElementById("box-style"),document.getElementById("styleGridView")].filter(Boolean);
+      forced.forEach(n=>{ n.hidden=false; n.style.setProperty("display","block","important"); n.style.setProperty("visibility","visible","important"); n.style.setProperty("opacity","1","important"); });
+      // cambiando scheda torna nascosta
+      document.querySelector(".tab-nav")?.addEventListener("click",()=>forced.forEach(n=>["display","visibility","opacity"].forEach(p=>n.style.removeProperty(p))),{once:true});
+      const ch=document.getElementById("activeChannelName"); if(ch) ch.textContent="ITEMS_WISHLIST.DIR";
+      wish.scrollIntoView({block:"start"});
+      return;
+    }
     const p=document.getElementById("stylePopup");
     if(p){ p.classList.add("open"); p.querySelector("#styleCloseBtn")?.focus(); return; }
     document.getElementById("styleFab")?.click();
@@ -778,6 +800,16 @@ body.star-panel-open #starMenu { visibility:hidden; pointer-events:none }
 .star-fab.open .star-fab-svg path { fill: var(--panel-dark,#3b2f63); }
 .star-fab:active { transform: scale(.9); }
 .star-fab:focus-visible { outline: 2px dashed var(--border-dark,#3b2f63); outline-offset: 2px; }
+
+/* stella sempre dritta e allineata al titolo, anche se altri CSS la spostano */
+#starMenu, #starMenu > #starFab {
+  position: relative !important; inset: auto !important;
+  margin: 0 !important; transform: none !important; translate: none !important;
+  align-self: center !important; float: none !important; animation: none !important;
+}
+#starMenu { z-index: 50; flex: none !important; width: 36px; height: 36px; }
+#starMenu > #starFab { width: 36px !important; height: 36px !important; min-height: 0 !important; padding: 0 !important; }
+#starFab > .star-fab-svg { position: static !important; margin: 0 !important; }
 
 /* ── Star drop-down menu ─────────────────────────────────── */
 .star-panel-menu {
@@ -929,11 +961,11 @@ body.star-panel-open #stylePopup:not(.open) { display: none; }
   grid-column: 1 / -1;
   display: grid; grid-template-columns: 76px 1fr;
   gap: 12px; padding: 12px;
-  background: var(--shell-bg,#2a2147);
+  background: #36363d;
   border: 2px solid var(--border-dark,#3b2f63);
   border-radius: 9px;
   box-shadow: inset 0 0 16px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.07), 2px 2px 0 var(--border-dark,#3b2f63);
-  color: var(--lcd-text,#c8f5a0);
+  color: #f1f1f4;
 }
 .aw-cover-wrap {
   position: relative; width: 76px; height: 76px;
@@ -987,8 +1019,14 @@ body.star-panel-open #stylePopup:not(.open) { display: none; }
 /* edit mode */
 .aw-editing { outline: 2px dashed var(--pink,#a98bec); outline-offset: 2px; }
 .aw-edit-bar { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 6px; }
+/* nel player (che è una griglia) la barra occupa una riga tutta sua */
+.aw-player > .aw-edit-bar { grid-column: 1 / -1; margin-bottom: 0; }
 .aw-hidden-box { padding: 8px; border-radius: 8px; background: rgba(0,0,0,.04); }
 .aw-hidden-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* dashboard: solo cima, mp3, habits, countdown e shortcuts, anche se altri script aggiungono altro */
+#awGrid > :not([data-widget=player]):not([data-widget=habits]):not([data-widget=countdown]):not([data-widget=quick]):not(.aw-hidden-box),
+#starPanelBody:has(> #awGrid) > :not(.aw-hero):not(#awGrid) { display: none !important; }
 
 /* notte theme */
 html[data-ss-theme=notte] .aw-tile { background: var(--shell-bg,#2a2147); color: var(--ink,#f2eef9); }

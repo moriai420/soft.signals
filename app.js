@@ -103,6 +103,49 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
   });
 }
 
+
+  // INTRO "BOOT" dopo il codice
+  const lock = $("lockScreen");
+  if (lock)
+    new MutationObserver((_, ob) => {
+      if (!lock.classList.contains("unlocked")) return;
+      ob.disconnect();
+      const mk = (tag, cls) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        return e;
+      };
+      const o = mk("div", "boot"),
+        lines = [
+          "SOFT.SIGNAL v3.0 booting...",
+          "carico i ricordi ........ <b>OK</b>",
+          "cerco la persona preferita ... <b>trovata ♥</b>",
+          "sblocco il portachiavi ... <b>OK</b>",
+        ];
+      o.innerHTML = '<div id="bt"></div><div class="bar"><i></i></div><small>tocca per saltare</small>';
+      document.body.append(o);
+      const done = () => {
+        o.classList.add("out");
+        setTimeout(() => o.remove(), 450);
+      };
+      o.onclick = done;
+      let k = 0;
+      const t = setInterval(() => {
+        if (k < lines.length) {
+          o.querySelector("#bt").innerHTML += lines[k++] + "<br>";
+        } else {
+          clearInterval(t);
+          setTimeout(done, 500);
+        }
+      }, 520);
+      requestAnimationFrame(() => (o.querySelector(".bar i").style.width = "100%"));
+    }).observe(lock, { attributes: true, attributeFilter: ["class"] });
+
+  // PWA
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+
 // ==========================================
 // PIN PERSISTENTE + CAMBIO PIN + STILE INIZIALE
 // ==========================================
