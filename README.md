@@ -1,84 +1,84 @@
 # SOFT.SIGNAL v3
 
-Spazio personale offline (PWA) con estetica retro/LCD: PIN, MP3, Memories, Games, Diary, Box + menu ★ (Home, Habits, Countdown).
+Personal offline space (PWA) with a retro/LCD aesthetic: PIN, MP3, Memories, Games, Diary, Box + ★ menu (Home, Habits, Countdown).
 
-## Struttura cartelle
+## Folder structure
 
 ```
 soft-signal/
-├── index.html              # pagina principale
-├── app.js                  # logica core (PIN, stile, MP3, memories, diary, box…)
-├── star-features.js        # ★ menu: Home, Habits, Countdown + miglioramenti diario
-├── style_mori.css          # stile principale (+ CSS star menu)
-├── site-config.js          # config sito, versione, changelog
-├── diario-foto.js          # foto nel diario
-├── suonerie.js             # creator suonerie (BOX)
-├── config.js               # opzionale (vuoto)
+├── index.html              # main page
+├── app.js                  # core logic (PIN, style, MP3, memories, diary, box…)
+├── star-features.js        # ★ menu: Home, Habits, Countdown + diary improvements
+├── style_mori.css          # main style (+ star menu CSS)
+├── site-config.js          # site config, version, changelog
+├── diario-foto.js          # photos in diary
+├── suonerie.js             # ringtone creator (BOX)
+├── config.js               # optional (empty)
 ├── sw.js                   # service worker
 ├── manifest.json
 ├── manifest_mori.json
 ├── README.md
 │
-├── extras/                 # temi, PIN diario, impostazioni comuni
+├── extras/                 # themes, diary PIN, common settings
 │   ├── extras.js
 │   └── extras.css
 │
-├── readme/                 # tutorial in-app read-me.exe
+├── readme/                 # in-app tutorial read-me.exe
 │   ├── readme.js
 │   └── readme_mori.css
 │
-├── tamagochi/              # gioco Pou
+├── tamagochi/              # Pou game
 │   ├── pou_mori.html
 │   ├── pou_mori.css
 │   └── pou_mori.js
 │
-├── games/                  # giochi extra
+├── games/                  # extra games
 │   ├── index.html
 │   ├── galaga.html
 │   ├── peggle.html
 │   └── block-blaster.html
 │
-└── assets/                 # (da aggiungere sul tuo server/repo)
+└── assets/                 # (to add on your server/repo)
     ├── foto/               # icon-192.png, icon-512.png, icona-sito.gif, sfondo.jpg, cover…
-    ├── mp3/                # brani di esempio
+    ├── mp3/                # sample tracks
     └── audio/
 ```
 
-## Novità v3 (menu ★)
+## What's new in v3 (★ menu)
 
-- Bottone **★** in alto a sinistra (sopra read-me.exe)
-- **Home**: dashboard (saluto, mood, abitudini di oggi, prossimo countdown, todo, ultima nota, player)
-- **Habits**: tracker abitudini con suggerimenti + streak
-- **Countdown**: date importanti con suggerimenti (compleanno, viaggio, esame…)
-- Diario: stats, tag, “in questo giorno”, export .txt
-- Tutto salvato in localStorage e incluso nel backup
+- **★** button in the top left (above read-me.exe)
+- **Home**: dashboard (greeting, mood, today's habits, next countdown, todo, last note, player)
+- **Habits**: habit tracker with suggestions + streak
+- **Countdown**: important dates with suggestions (birthday, trip, exam…)
+- Diary: stats, tags, “on this day”, .txt export
+- Everything saved in localStorage and included in the backup
 
-## Come usare
+## How to use
 
-1. Copia l’intera cartella `soft-signal/` sul tuo hosting / GitHub Pages / locale.
-2. Metti le tue immagini in `assets/foto/` (almeno `sfondo.jpg`, icone 192/512, eventualmente cover GIF).
-3. Apri `index.html` (meglio da server locale o HTTPS per PWA / IndexedDB).
-4. Al primo avvio: scegli nome, colori, PIN.
+1. Copy the entire `soft-signal/` folder to your hosting / GitHub Pages / local machine.
+2. Put your images in `assets/foto/` (at least `sfondo.jpg`, 192/512 icons, optionally a GIF cover).
+3. Open `index.html` (best via a local server or HTTPS for PWA / IndexedDB).
+4. On first launch: choose name, colors, PIN.
 
-## File da aggiornare se già hai il sito
+## Files to update if you already have the site
 
-Sostituisci/aggiungi:
+Replace/add:
 
-| File | Azione |
+| File | Action |
 |------|--------|
-| `star-features.js` | **nuovo** — mettilo nella root |
-| `index.html` | aggiornato (include `star-features.js`) |
-| `style_mori.css` | aggiornato (stili ★ + home/habits/countdown) |
-| `site-config.js` | changelog v3 |
-| `readme/readme.js` | tutorial aggiornato (pagina ★) |
-| `extras/extras.js` | touch-press anche su bottoni star |
+| `star-features.js` | **new** — put it in the root |
+| `index.html` | updated (includes `star-features.js`) |
+| `style_mori.css` | updated (★ styles + home/habits/countdown) |
+| `site-config.js` | v3 changelog |
+| `readme/readme.js` | updated tutorial (★ page) |
+| `extras/extras.js` | touch-press on star buttons too |
 
-Il resto può restare uguale.
+The rest can stay the same.
 
 ## Home dashboard (v3.1)
 
-- aspetto più “Apple”: card arrotondate, ombre morbide, player scuro
-- **modifica**: nell’header Home → sposta ↑↓ e nascondi le sezioni
-- sezioni nascoste si ripristinano dalla lista in fondo (in modalità modifica)
-- **colore header**: scegli colore 1 o colore 2 (non più mesh)
-- bottone ★ a forma di stella (non cerchio)
+- more “Apple”-like look: rounded cards, soft shadows, dark player
+- **edit**: in the Home header → move ↑↓ and hide sections
+- hidden sections can be restored from the list at the bottom (in edit mode)
+- **header color**: pick color 1 or color 2 (no longer a mesh)
+- star-shaped ★ button (not a circle)

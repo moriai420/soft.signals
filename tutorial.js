@@ -1,5 +1,5 @@
-// tutorial.js: tour guidato con frecce. Si apre la prima volta sul dispositivo e dopo il primo setup.
-// Tocca lo schermo per andare avanti. Si rilancia con window.SSTour.start() (o dal read-me).
+// tutorial.js: guided tour with arrows. Opens the first time on the device and after initial setup.
+// Tap the screen to move forward. Can be restarted with window.SSTour.start() (or from read-me).
 (() => {
   "use strict";
   const KEY = "ss_tour_v1:" + location.pathname;
@@ -7,34 +7,34 @@
   const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   const set = (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} };
 
-  // s = cosa illuminare, tab/box = scheda da aprire, menu = apre il menu della stella
+  // s = element to highlight, tab/box = tab to open, menu = opens the star menu
   const STEPS = [
-    { t: "★ benvenutə!", d: "ti faccio fare un giro veloce. tocca lo schermo per andare avanti." },
-    { s: "#starFab", t: "la stella", d: "toccala per aprire il menu segreto con aura, habits, countdown e items wishlist." },
-    { s: '[data-star="aura"]', menu: true, t: "aura", d: "la tua dashboard: ora, mp3, habits, countdown e scorciatoie. con edit sposti o nascondi i riquadri." },
-    { s: '[data-star="habits"]', menu: true, t: "habits", d: "le abitudini da spuntare ogni giorno. col + ne aggiungi una e tieni la serie di giorni." },
-    { s: '[data-star="countdown"]', menu: true, t: "countdown", d: "quanti giorni mancano a compleanni, viaggi ed eventi, anche con foto." },
-    { s: '[data-star="style"]', menu: true, t: "items wishlist", d: "la lista delle cose che desideri: col + ne aggiungi una." },
-    { s: "#openPrefBtn", t: "impostazioni", d: "nome, colori, sfondo, PIN e backup: cambi tutto da qui." },
-    { s: ".signal-strip .lcd-screen", t: "channel", d: "mostra la sezione aperta e la canzone: toccala per play o pausa." },
-    { s: '.tab-btn[data-tab="home"]', tab: "home", t: "home", d: "la tua lettera e le cose del giorno." },
-    { s: "#playPauseBtn", tab: "playlist", t: "player mp3", d: "play e pausa; ai lati passi al brano prima o dopo." },
-    { s: "#trackPlusBtn", tab: "playlist", t: "aggiungi musica", d: "col + carichi un tuo mp3 con titolo e copertina." },
-    { s: "#galleryPlusBtn", tab: "memories", t: "memories", d: "le gallerie foto: toccane una per aprirla. col + ne crei una nuova." },
-    { s: ".arcade-switcher", tab: "arcade", t: "games", d: "scegli qui il gioco, poi tocca lo schermo per giocare." },
-    { s: "#dyPromptBtn", tab: "diary", t: "spunto", d: "non sai cosa scrivere? questo ti suggerisce una domanda." },
-    { s: "#saveDiaryBtn", tab: "diary", t: "salva nota", d: "salva quello che hai scritto nel diario." },
-    { s: "#exportDiaryBtn", tab: "diary", t: "esporta", d: "scarica tutto il diario come file di testo." },
-    { s: "#dyBlurBtn", tab: "diary", t: "privacy", d: "sfoca il testo se qualcuno sta guardando." },
-    { s: '[data-box="todo"]', tab: "box", box: "todo", t: "box: todo", d: "cose da fare e appunti, con data e ora se vuoi." },
-    { s: "#todoPlusBtn", tab: "box", box: "todo", t: "nuovo todo", d: "col + aggiungi un’attività alla lista." },
-    { s: '[data-box="sites"]', tab: "box", box: "sites", t: "sites", d: "salva i link ai siti che usi di più." },
-    { s: '[data-box="places"]', tab: "box", box: "places", t: "luoghi", d: "le mappe e i posti da visitare." },
-    { s: '[data-box="suonerie"]', tab: "box", box: "suonerie", t: "suonerie", d: "scegli un audio, tagliane un pezzo e crea la tua suoneria." },
-    { s: "#dmFab, #dailyMemeBtn", t: "daily meme", d: "il meme del giorno." },
-    { s: "#petGifBox", t: "mascotte", d: "la tua gif: col tasto ✎ la cambi." },
-    { s: ".rm-icon", t: "read-me.exe", d: "la guida completa: la rileggi quando vuoi, e da lì puoi rifare questo tour." },
-    { t: "fatto! ♥", d: "ora è tutto tuo. buon divertimento." },
+    { t: "★ welcome!", d: "I'll give you a quick tour. tap the screen to move forward." },
+    { s: "#starFab", t: "the star", d: "tap it to open the secret menu with aura, habits, countdown, and wishlist items." },
+    { s: '[data-star="aura"]', menu: true, t: "aura", d: "your dashboard: time, mp3, habits, countdown, and shortcuts. with edit you can move or hide the boxes." },
+    { s: '[data-star="habits"]', menu: true, t: "habits", d: "daily habits to check off. with + you add one and keep your day streak." },
+    { s: '[data-star="countdown"]', menu: true, t: "countdown", d: "how many days left until birthdays, trips, and events, even with a photo." },
+    { s: '[data-star="style"]', menu: true, t: "items wishlist", d: "your list of things you wish for: with + you add one." },
+    { s: "#openPrefBtn", t: "settings", d: "name, colors, wallpaper, PIN, and backup: you change everything from here." },
+    { s: ".signal-strip .lcd-screen", t: "channel", d: "shows the open section and the song: tap it to play or pause." },
+    { s: '.tab-btn[data-tab="home"]', tab: "home", t: "home", d: "your letter and daily things." },
+    { s: "#playPauseBtn", tab: "playlist", t: "mp3 player", d: "play and pause; on the sides you skip to the previous or next track." },
+    { s: "#trackPlusBtn", tab: "playlist", t: "add music", d: "with + you upload your own mp3 with title and cover." },
+    { s: "#galleryPlusBtn", tab: "memories", t: "memories", d: "photo galleries: tap one to open it. with + you create a new one." },
+    { s: ".arcade-switcher", tab: "arcade", t: "games", d: "pick the game here, then tap the screen to play." },
+    { s: "#dyPromptBtn", tab: "diary", t: "prompt", d: "don't know what to write? this suggests a question." },
+    { s: "#saveDiaryBtn", tab: "diary", t: "save note", d: "saves what you wrote in the diary." },
+    { s: "#exportDiaryBtn", tab: "diary", t: "export", d: "downloads the entire diary as a text file." },
+    { s: "#dyBlurBtn", tab: "diary", t: "privacy", d: "blurs the text if someone is looking." },
+    { s: '[data-box="todo"]', tab: "box", box: "todo", t: "box: todo", d: "to-dos and notes, with date and time if you like." },
+    { s: "#todoPlusBtn", tab: "box", box: "todo", t: "new todo", d: "with + you add a task to the list." },
+    { s: '[data-box="sites"]', tab: "box", box: "sites", t: "sites", d: "save links to the sites you use most." },
+    { s: '[data-box="places"]', tab: "box", box: "places", t: "places", d: "maps and places to visit." },
+    { s: '[data-box="suonerie"]', tab: "box", box: "suonerie", t: "ringtones", d: "pick an audio file, trim a piece, and create your ringtone." },
+    { s: "#dmFab, #dailyMemeBtn", t: "daily meme", d: "the meme of the day." },
+    { s: "#petGifBox", t: "mascot", d: "your gif: change it with the ✎ button." },
+    { s: ".rm-icon", t: "read-me.exe", d: "the full guide: read it again whenever you want, and from there you can retake this tour." },
+    { t: "done! ♥", d: "now it's all yours. have fun." },
   ];
 
   const css = `
@@ -62,7 +62,7 @@
   const prepare = (step) => { openTab(step.tab, step.box); menu(!!step.menu); };
 
   function paint(dir = 1) {
-    // salta i passi che in questo sito non esistono
+    // skip steps that do not exist on this site
     let step, target;
     for (; i >= 0 && i < list.length; i += dir) {
       step = list[i]; prepare(step);
@@ -110,7 +110,7 @@
     root.innerHTML = `<div id="tourHole"></div><div id="tourArrow"></div>
       <div id="tourCard"><b></b><p></p><div class="tour-foot">
       <button type="button" data-a="back">◀</button><span></span>
-      <button type="button" data-a="skip">salta</button><button type="button" data-a="next">▶</button></div></div>`;
+      <button type="button" data-a="skip">skip</button><button type="button" data-a="next">▶</button></div></div>`;
     root.addEventListener("click", (e) => {
       e.stopPropagation();
       const a = e.target.closest("[data-a]")?.dataset.a;
@@ -138,7 +138,7 @@
   style.textContent = css;
   document.head.appendChild(style);
 
-  // parte quando il sito è sbloccato e l'intro è finita
+  // starts when the site is unlocked and the intro has finished
   function auto() {
     const t = setInterval(() => {
       const lock = $("#lockScreen");
@@ -148,7 +148,7 @@
       setTimeout(start, 500);
     }, 500);
   }
-  // dopo il setup della personalizzazione il tour riparte
+  // after customization setup, the tour restarts
   $("#saveSetupBtn")?.addEventListener("click", () => { set(null); auto(); });
   setTimeout(auto, 800);
 })();

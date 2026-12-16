@@ -47,14 +47,6 @@ window.SITE = {
   storagePrefixes: ["soft_signal_"],
   dbNames: ["soft_signal_blobs_v1"],
 
-  // Vuoto di default: nessun tuo contatto personale esposto
-  contact: {
-    whatsapp: "",
-    telegram: "",
-    intro: "",
-    defaultText: ""
-  },
-
   ytToMp3Endpoint: "",
 
   // Brani e ricordi di esempio neutri (l'utente può aggiungere i suoi o sostituirli)

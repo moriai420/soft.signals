@@ -1,7 +1,7 @@
-// READ-ME.EXE: icona in basso a sinistra con il tutorial e gli strumenti del sito.
-// Pagine: tutorial, novità, impostazioni, PIN diario, scrivimi, backup.
-// Si configura da site-config.js (window.SITE) e usa extras/extras.js (window.SS).
-// File condiviso da tutti i siti: per toglierlo basta cancellare readme/ e le righe in index.html.
+// READ-ME.EXE: bottom-left icon with the site's tutorial and tools.
+// Pages: tutorial, what's new, settings, diary PIN, message me, backup.
+// Configured from site-config.js (window.SITE) and uses extras/extras.js (window.SS).
+// Shared across all sites: to remove it just delete readme/ and the lines in index.html.
 (() => {
   const SS = window.SS || null;
   const SITE = window.SITE || {};
@@ -12,8 +12,8 @@
   const EXTRA_KEYS = ["rm_settings_v1", "rm_diary_pin_v1"];
   const DB_NAMES = SITE.dbNames || [];
   const DB_OK = /nfc|diar|foto|blob/i;
-  // BACKUP TOTALE: salva TUTTE le chiavi del sito, tranne quelle tecniche qui sotto.
-  // Cosi' una sezione nuova (con qualsiasi nome di chiave) finisce nel backup senza toccare la config.
+  // FULL BACKUP: saves ALL site keys, except the technical ones below.
+  // That way any new section (with any key name) gets included in the backup without touching the config.
   const SKIP = [/^g_state$/, /^_grecaptcha/, /^rm_seen/, /^firebase:/, /^loglevel/];
   const mine = (k) => EXTRA_KEYS.includes(k) || PREFIXES.some((p) => k.startsWith(p)) || !SKIP.some((r) => r.test(k));
 
@@ -38,7 +38,7 @@
     r.onblocked = () => rej(new Error("blocked"));
   });
 
-  // in import: se il database non esiste ancora (telefono nuovo) lo crea con gli stessi "scaffali" del backup
+  // on import: if the database doesn't exist yet (new phone) create it with the same "shelves" as the backup
   const openOrCreate = (name, metas) => new Promise((res, rej) => {
     const r = indexedDB.open(name);
     r.onupgradeneeded = () => {
@@ -126,8 +126,8 @@
   }
   async function readBackup(file) {
     const data = JSON.parse(await file.text());
-    if (!data || data.app !== APP_ID || typeof data.ls !== "object") throw new Error("file non valido");
-    if (data.site && SITE.id && data.site !== SITE.id) throw new Error("altro sito");
+    if (!data || data.app !== APP_ID || typeof data.ls !== "object") throw new Error("invalid file");
+    if (data.site && SITE.id && data.site !== SITE.id) throw new Error("other site");
     return data;
   }
   async function applyBackup(data) {
@@ -148,51 +148,51 @@
       db.close();
     }
   }
-  const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
-  const slug = (s) => (s || "sito").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("en-US", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+  const slug = (s) => (s || "site").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
   function initBackup(root) {
     const box = el("div", "rm-actions");
-    const exp = el("button", "rm-btn rm-accent rm-wide", "⬇ ESPORTA BACKUP"); exp.type = "button";
-    const imp = el("button", "rm-btn rm-wide", "⬆ IMPORTA BACKUP"); imp.type = "button";
-    const ok = el("button", "rm-btn rm-next rm-wide", "✓ CONFERMA: SOVRASCRIVI I DATI"); ok.type = "button"; ok.hidden = true;
+    const exp = el("button", "rm-btn rm-accent rm-wide", "⬇ EXPORT BACKUP"); exp.type = "button";
+    const imp = el("button", "rm-btn rm-wide", "⬆ IMPORT BACKUP"); imp.type = "button";
+    const ok = el("button", "rm-btn rm-next rm-wide", "✓ CONFIRM: OVERWRITE DATA"); ok.type = "button"; ok.hidden = true;
     const file = el("input"); file.type = "file"; file.accept = ".json,application/json"; file.hidden = true;
     const st = el("p", "rm-status"); st.setAttribute("role", "status");
     const last = lsGet(BACKUP_KEY);
-    st.textContent = last ? `ultimo backup: ${fmtDate(last)}` : "nessun backup fatto finora.";
+    st.textContent = last ? `last backup: ${fmtDate(last)}` : "no backup made yet.";
     box.append(exp, imp, ok, file, st); root.append(box);
     let pending = null, busy = false;
 
     exp.addEventListener("click", async () => {
       if (busy) return; busy = true; exp.disabled = true; ok.hidden = true; pending = null;
       try {
-        st.textContent = "preparo il backup...";
-        const { blob, files, texts } = await buildBackup((n) => { st.textContent = `preparo il backup... (${n} file)`; });
+        st.textContent = "preparing backup...";
+        const { blob, files, texts } = await buildBackup((n) => { st.textContent = `preparing backup... (${n} files)`; });
         const name = `backup-${slug(SITE.id || document.title)}-${new Date().toISOString().slice(0, 10)}.json`;
         const saved = await saveFile(blob, name);
-        if (saved) { lsSet(BACKUP_KEY, new Date().toISOString()); st.textContent = `fatto ✓ ${texts} dati + ${files} file (${mb(blob.size)} MB). conservalo in un posto sicuro.`; }
-        else st.textContent = "salvataggio annullato.";
-      } catch (e) { st.textContent = "non sono riuscita a fare il backup (file troppo grande o memoria piena)."; }
+        if (saved) { lsSet(BACKUP_KEY, new Date().toISOString()); st.textContent = `done ✓ ${texts} items + ${files} files (${mb(blob.size)} MB). keep it somewhere safe.`; }
+        else st.textContent = "save canceled.";
+      } catch (e) { st.textContent = "couldn't create the backup (file too large or storage full)."; }
       busy = false; exp.disabled = false;
     });
     imp.addEventListener("click", () => { ok.hidden = true; pending = null; file.value = ""; file.click(); });
     file.addEventListener("change", async () => {
       const f = file.files && file.files[0]; if (!f) return;
       try {
-        st.textContent = "leggo il file...";
+        st.textContent = "reading file...";
         pending = await readBackup(f);
-        st.textContent = `backup del ${fmtDate(pending.created)}. attenzione: i dati di questo dispositivo con lo stesso nome verranno sovrascritti.`;
+        st.textContent = `backup from ${fmtDate(pending.created)}. warning: data on this device with the same name will be overwritten.`;
         ok.hidden = false;
-      } catch (e) { pending = null; ok.hidden = true; st.textContent = e && e.message === "altro sito" ? "questo backup è di un altro sito." : "questo file non è un backup valido di questo sito."; }
+      } catch (e) { pending = null; ok.hidden = true; st.textContent = e && e.message === "other site" ? "this backup is from another site." : "this file is not a valid backup for this site."; }
     });
     ok.addEventListener("click", async () => {
       if (!pending || busy) return; busy = true; ok.disabled = true;
-      try { st.textContent = "importo..."; await applyBackup(pending); st.textContent = "fatto ✓ ricarico il sito..."; setTimeout(() => location.reload(), 1200); }
-      catch { st.textContent = "importazione non riuscita. i dati attuali potrebbero essere solo in parte aggiornati: riprova."; ok.disabled = false; busy = false; }
+      try { st.textContent = "importing..."; await applyBackup(pending); st.textContent = "done ✓ reloading site..."; setTimeout(() => location.reload(), 1200); }
+      catch { st.textContent = "import failed. current data may only be partially updated: try again."; ok.disabled = false; busy = false; }
     });
   }
 
-  /* ================= PAGINE EXTRA (impostazioni, PIN, scrivimi) ================= */
+  /* ================= EXTRA PAGES (settings, PIN, message me) ================= */
   const seg = (opts, current, onChange) => {
     const w = el("div", "rm-seg");
     opts.forEach((o) => {
@@ -212,10 +212,10 @@
   function initSettings(root) {
     const S = SS.settings.get();
     const box = el("div", "rm-set");
-    box.append(row("tema", seg(SS.settings.themes, S.theme, (v) => SS.settings.set("theme", v))));
-    box.append(row("testo grande", toggle(S.big, (v) => SS.settings.set("big", v))));
-    box.append(row("meno animazioni", toggle(S.calm, (v) => SS.settings.set("calm", v))));
-    box.append(row("suoni e vibrazione", toggle(S.sound, (v) => SS.settings.set("sound", v))));
+    box.append(row("theme", seg(SS.settings.themes, S.theme, (v) => SS.settings.set("theme", v))));
+    box.append(row("large text", toggle(S.big, (v) => SS.settings.set("big", v))));
+    box.append(row("reduced motion", toggle(S.calm, (v) => SS.settings.set("calm", v))));
+    box.append(row("sounds and vibration", toggle(S.sound, (v) => SS.settings.set("sound", v))));
     root.append(box);
   }
 
@@ -227,26 +227,26 @@
     function draw() {
       box.innerHTML = ""; st.textContent = ""; st.className = "rm-status";
       if (!SS.pin.has()) {
-        const a = mk("nuovo PIN (4-6 cifre)"), b = mk("ripeti il PIN");
-        const go = el("button", "rm-btn rm-accent rm-wide", "IMPOSTA PIN"); go.type = "button";
+        const a = mk("new PIN (4-6 digits)"), b = mk("repeat PIN");
+        const go = el("button", "rm-btn rm-accent rm-wide", "SET PIN"); go.type = "button";
         go.addEventListener("click", async () => {
-          if (!valid(a.value)) { st.className = "rm-status rm-err"; st.textContent = "il PIN deve avere da 4 a 6 cifre."; return; }
-          if (a.value !== b.value) { st.className = "rm-status rm-err"; st.textContent = "i due PIN non coincidono."; return; }
-          await SS.pin.set(a.value); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN impostato ✓";
+          if (!valid(a.value)) { st.className = "rm-status rm-err"; st.textContent = "PIN must be 4 to 6 digits."; return; }
+          if (a.value !== b.value) { st.className = "rm-status rm-err"; st.textContent = "the two PINs don't match."; return; }
+          await SS.pin.set(a.value); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN set ✓";
         });
         box.append(a, b, go, st);
       } else {
-        const cur = mk("PIN attuale"), nw = mk("nuovo PIN (solo per cambiarlo)");
-        const ch = el("button", "rm-btn rm-accent rm-wide", "CAMBIA PIN"); ch.type = "button";
-        const rm = el("button", "rm-btn rm-wide", "TOGLI IL PIN"); rm.type = "button";
+        const cur = mk("current PIN"), nw = mk("new PIN (only to change it)");
+        const ch = el("button", "rm-btn rm-accent rm-wide", "CHANGE PIN"); ch.type = "button";
+        const rm = el("button", "rm-btn rm-wide", "REMOVE PIN"); rm.type = "button";
         ch.addEventListener("click", async () => {
-          if (!(await SS.pin.verify(cur.value))) { st.className = "rm-status rm-err"; st.textContent = "PIN attuale sbagliato."; return; }
-          if (!valid(nw.value)) { st.className = "rm-status rm-err"; st.textContent = "il nuovo PIN deve avere da 4 a 6 cifre."; return; }
-          await SS.pin.set(nw.value); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN cambiato ✓";
+          if (!(await SS.pin.verify(cur.value))) { st.className = "rm-status rm-err"; st.textContent = "wrong current PIN."; return; }
+          if (!valid(nw.value)) { st.className = "rm-status rm-err"; st.textContent = "new PIN must be 4 to 6 digits."; return; }
+          await SS.pin.set(nw.value); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN changed ✓";
         });
         rm.addEventListener("click", async () => {
-          if (!(await SS.pin.verify(cur.value))) { st.className = "rm-status rm-err"; st.textContent = "PIN attuale sbagliato."; return; }
-          SS.pin.remove(); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN tolto ✓";
+          if (!(await SS.pin.verify(cur.value))) { st.className = "rm-status rm-err"; st.textContent = "wrong current PIN."; return; }
+          SS.pin.remove(); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN removed ✓";
         });
         box.append(cur, nw, ch, rm, st);
       }
@@ -256,74 +256,73 @@
 
   function initContact(root) {
     const c = SS.contact.cfg(), box = el("div", "rm-actions");
-    const ta = el("textarea", "rm-input"); ta.placeholder = "scrivi un messaggio (o scegli uno veloce)"; ta.maxLength = 500;
+    const ta = el("textarea", "rm-input"); ta.placeholder = "write a message (or pick a quick one)"; ta.maxLength = 500;
     const st = el("p", "rm-status"); st.setAttribute("role", "status");
     const presets = (c.presets && c.presets.length ? c.presets : []);
     presets.forEach((p) => { const b = el("button", "rm-btn rm-wide", esc(p)); b.type = "button"; b.addEventListener("click", () => { ta.value = p; }); box.append(b); });
     box.append(ta);
     const send = (kind) => {
       const text = ta.value.trim();
-      if (!text) { st.className = "rm-status rm-err"; st.textContent = "scrivi o scegli un messaggio."; return; }
+      if (!text) { st.className = "rm-status rm-err"; st.textContent = "write or choose a message."; return; }
       if (kind === "wa") { window.open(SS.contact.waUrl(text), "_blank", "noopener"); st.textContent = ""; return; }
-      const done = () => { st.className = "rm-status rm-ok"; st.textContent = "messaggio copiato: incollalo nella chat ✓"; window.open(SS.contact.tgUrl(), "_blank", "noopener"); };
+      const done = () => { st.className = "rm-status rm-ok"; st.textContent = "message copied: paste it in the chat ✓"; window.open(SS.contact.tgUrl(), "_blank", "noopener"); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
     };
-    if (SS.contact.hasWa()) { const b = el("button", "rm-btn rm-accent rm-wide", "INVIA SU WHATSAPP"); b.type = "button"; b.addEventListener("click", () => send("wa")); box.append(b); }
-    if (SS.contact.hasTg()) { const b = el("button", "rm-btn rm-wide", "APRI TELEGRAM"); b.type = "button"; b.addEventListener("click", () => send("tg")); box.append(b); }
+    if (SS.contact.hasWa()) { const b = el("button", "rm-btn rm-accent rm-wide", "SEND ON WHATSAPP"); b.type = "button"; b.addEventListener("click", () => send("wa")); box.append(b); }
+    if (SS.contact.hasTg()) { const b = el("button", "rm-btn rm-wide", "OPEN TELEGRAM"); b.type = "button"; b.addEventListener("click", () => send("tg")); box.append(b); }
     box.append(st); root.append(box);
   }
 
-  /* ================= PAGINE ================= */
+  /* ================= PAGES ================= */
   const installHtml = () => {
-    if (standalone) return `<p>✓ stai già usando il sito come app, perfetto!</p><p class="rm-note">se cambi telefono, ricordati di fare un backup (pagina dedicata).</p>`;
-    const ios = `<p><b>iPhone / iPad (Safari)</b></p><ol><li>apri il sito in <b>Safari</b> (non dentro un'altra app).</li><li>tocca <b>Condividi</b> (il quadrato con la freccia in su: su iPhone è in basso, su iPad in alto a destra).</li><li>scorri e tocca <b>Aggiungi alla schermata Home</b>.</li><li>tocca <b>Aggiungi</b>. l'icona compare tra le tue app.</li></ol>`;
-    const and = `<p><b>Android (Chrome)</b></p><ol><li>apri il sito con <b>Chrome</b>.</li><li>tocca i <b>tre puntini</b> in alto a destra.</li><li>scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>) e conferma.</li></ol>`;
-    return `<p>così il sito si apre a schermo intero, come un'app, con la sua icona nella schermata Home.</p>` + (isAndroid ? and + ios : ios + and)
-      + `<p class="rm-note">su iPhone/iPad aiuta anche a non perdere i dati salvati: il browser può cancellare i dati dei siti che non apri per tanto tempo, ma non quelli di un sito aggiunto alla Home. dopo l'installazione, apri sempre il sito da quell'icona.</p>`;
+    if (standalone) return `<p>✓ you're already using the site as an app, nice!</p><p class="rm-note">if you switch phones, remember to make a backup (dedicated page).</p>`;
+    const ios = `<p><b>iPhone / iPad (Safari)</b></p><ol><li>open the site in <b>Safari</b> (not inside another app).</li><li>tap <b>Share</b> (the square with an arrow pointing up: at the bottom on iPhone, top right on iPad).</li><li>scroll and tap <b>Add to Home Screen</b>.</li><li>tap <b>Add</b>. the icon appears among your apps.</li></ol>`;
+    const and = `<p><b>Android (Chrome)</b></p><ol><li>open the site with <b>Chrome</b>.</li><li>tap the <b>three dots</b> in the top right.</li><li>choose <b>Install app</b> (or <b>Add to Home screen</b>) and confirm.</li></ol>`;
+    return `<p>this way the site opens full screen, like an app, with its own icon on the Home screen.</p>` + (isAndroid ? and + ios : ios + and)
+      + `<p class="rm-note">on iPhone/iPad it also helps prevent losing saved data: the browser may clear data for sites you haven't opened for a long time, but not for a site added to the Home screen. after installing, always open the site from that icon.</p>`;
   };
   const newsHtml = () => {
     const list = SS ? SS.news.entries(3) : [];
-    if (!list.length) return "<p>nessuna novità per ora.</p>";
+    if (!list.length) return "<p>no news for now.</p>";
     return list.map((c) => `<div class="rm-news"><b class="v">v${esc(c.v)}${c.date ? " · " + esc(c.date) : ""}</b><ul>${(c.items || []).map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
   };
 
   function buildPages() {
     const P = [];
     const unseen = SS && SS.news.unseen();
-    if (unseen) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
+    if (unseen) P.push({ id: "news", t: "🆕 what's new", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
     P.push(
-      { id: "welcome", t: "★ benvenutx!", h: () => `<p>questo è il tuo spazio: musica, foto, minigiochi, un diario privato e qualche strumento utile.</p><p>tutto quello che scrivi, aggiungi o spunti resta salvato <b>sul tuo dispositivo</b> (non va online). se cambi telefono o cancelli i dati del browser, lo perdi: per questo c'è il <b>💾 backup</b>.</p><p>questo tutorial dura un minuto: usa <b>AVANTI</b> / <b>INDIETRO</b> qui sotto. lo riapri quando vuoi dall'icona <b>read-me.exe</b>.</p><p>vuoi vedere i bottoni uno per uno, con le frecce? premi qui sotto.</p>`, init: (root) => {
+      { id: "welcome", t: "★ welcome!", h: () => `<p>this is your space: music, photos, mini-games, a private diary, and a few handy tools.</p><p>everything you write, add, or check off stays saved <b>on your device</b> (it doesn't go online). if you switch phones or clear browser data, you lose it: that's what <b>💾 backup</b> is for.</p><p>this tutorial takes a minute: use <b>NEXT</b> / <b>BACK</b> below. you can reopen it anytime from the <b>read-me.exe</b> icon.</p><p>want to see the buttons one by one, with arrows? tap below.</p>`, init: (root) => {
         if (!window.SSTour) return;
-        const b = el("button", "rm-btn rm-accent rm-wide", "▶ TOUR CON LE FRECCE"); b.type = "button";
+        const b = el("button", "rm-btn rm-accent rm-wide", "▶ ARROW TOUR"); b.type = "button";
         b.addEventListener("click", () => { close(); window.SSTour.start(); });
         root.append(b);
       } },
-      { id: "star", t: "★ la stella", h: () => `<p>la <b>stella</b> accanto al titolo apre il menu:</p><ul><li><b>aura</b>: dashboard con ora, mp3, habits, countdown e scorciatoie. con <b>edit</b> sposti o nascondi i riquadri e scegli il colore in cima.</li><li><b>habits</b>: abitudini da spuntare ogni giorno. toccando un suggerimento si compila nome e kaomoji.</li><li><b>countdown</b>: i giorni che mancano a una data, con foto o kaomoji.</li><li><b>items wishlist</b>: le cose che desideri, col <b>+</b> ne aggiungi una.</li></ul>` },
-      { id: "move", t: "☰ come ci si muove", h: () => `<ul><li>in alto trovi le schede: <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>la barra <b>CHANNEL</b> sotto il titolo mostra la canzone: toccala per mettere play/pausa.</li><li>ovunque tocchi compaiono dei cuoricini ♥ (si possono spegnere da <b>⚙ impostazioni</b>)</li><li>i bottoni <b>+</b> aprono i moduli per aggiungere cose (si richiudono col +).</li><li>l'icona read-me.exe si nasconde mentre scorri e torna quando ti fermi.</li></ul>` },
-      { id: "mp3", t: "♫ MP3 e MEMORIES", h: () => `<p><b>MP3</b>: scegli un brano dalla lista, usa PREV / PLAY / NEXT e la barra per spostarti nel pezzo. col <b>+</b> aggiungi un tuo mp3 con titolo e copertina (anche una GIF).</p><p><b>MEMORIES</b>: sono le gallerie foto. tocca una galleria per vederla a schermo intero, scorri con le frecce o con lo swipe. col <b>+</b> ne crei una nuova, e dentro la galleria il <b>+</b> serve a modificarla, aggiungere foto o associare una canzone.</p>` },
-      { id: "games", t: "XD GAMES", h: () => `<p>in alto scegli il gioco con i bottoni della scheda <span class="rm-tag">GAMES</span>.</p><ul><li><b>pac-man</b>: premi PLAY, muoviti con le frecce, i pulsanti o lo swipe sullo schermo.</li><li>gli altri giochi si giocano toccando direttamente lo schermo.</li></ul>` },
-      { id: "diary", t: "✎ DIARY", h: () => `<ul><li>scegli il <b>mood</b>, scrivi (il titolo è facoltativo) e premi <b>salva nota</b>.</li><li>non sai cosa scrivere? premi <b>✦ spunto</b>.</li><li>puoi cercare, filtrare per mood, mettere le note tra le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il testo se qualcuno guarda.</li><li><b>esporta .txt</b> scarica tutto il diario come file di testo.</li><li>puoi chiudere il diario con un <b>PIN</b> (pagina <b>🔒 PIN diario</b>).</li></ul>` },
-      { id: "box1", t: "✉ BOX: todo e luoghi", h: () => `<p>la scheda <b>BOX</b> ha 4 sezioni: <span class="rm-tag">TODO</span> <span class="rm-tag">LUOGHI</span> <span class="rm-tag">SITES</span> <span class="rm-tag">SUONERIE</span></p><p><b>TODO</b>: appunti e cose da fare nella stessa lista. col <b>+</b> aggiungi un'attività, con data e ora se vuoi. <b>esporta calendario</b> crea un file .ics da aprire con Notion Calendar o Google Calendar.</p><p><b>LUOGHI</b>: le mappe con i posti da visitare.</p>` },
-      { id: "suonerie", t: "♪ BOX: suonerie", h: () => `<ol><li>premi <b>SCEGLI UN AUDIO</b> (va bene anche un video).</li><li>trascina la zona chiara sull'onda o usa gli slider <b>inizio</b> e <b>durata</b> (massimo 29 secondi).</li><li>premi <b>ANTEPRIMA</b> per ascoltare, poi <b>CREA SUONERIA</b>.</li><li>su iPhone usa <b>SALVA SU IPHONE</b> e segui i passaggi che compaiono (GarageBand → Condividi → Suoneria).</li></ol><p>puoi usare file audio che hai già (mp3, m4a, wav), note vocali o un video girato da te. se il formato non è supportato, usa <b>CONVERTI AUDIO</b> e riprova.</p>` },
-      { id: "install", t: "-> sulla schermata home", h: installHtml }
+      { id: "star", t: "★ the star", h: () => `<p>the <b>star</b> next to the title opens the menu:</p><ul><li><b>aura</b>: dashboard with time, mp3, habits, countdown, and shortcuts. with <b>edit</b> you move or hide boxes and pick the top color.</li><li><b>habits</b>: daily habits to check off. tapping a suggestion fills in the name and kaomoji.</li><li><b>countdown</b>: days left until a date, with a photo or kaomoji.</li><li><b>items wishlist</b>: things you wish for, with <b>+</b> you add one.</li></ul>` },
+      { id: "move", t: "☰ getting around", h: () => `<ul><li>at the top you'll find the tabs: <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>the <b>CHANNEL</b> bar below the title shows the song: tap it to play/pause.</li><li>little hearts ♥ appear wherever you tap (you can turn them off in <b>⚙ settings</b>)</li><li>the <b>+</b> buttons open the forms to add things (tap + again to close them).</li><li>the read-me.exe icon hides while you scroll and comes back when you stop.</li></ul>` },
+      { id: "mp3", t: "♫ MP3 and MEMORIES", h: () => `<p><b>MP3</b>: pick a track from the list, use PREV / PLAY / NEXT and the bar to scrub through it. with <b>+</b> you add your own mp3 with title and cover (even a GIF).</p><p><b>MEMORIES</b>: these are photo galleries. tap a gallery to view it full screen, browse with the arrows or by swiping. with <b>+</b> you create a new one, and inside the gallery <b>+</b> lets you edit it, add photos, or link a song.</p>` },
+      { id: "games", t: "XD GAMES", h: () => `<p>at the top pick the game using the buttons in the <span class="rm-tag">GAMES</span> tab.</p><ul><li><b>pac-man</b>: press PLAY, move with the arrow keys, buttons, or swiping on screen.</li><li>the other games are played by tapping directly on the screen.</li></ul>` },
+      { id: "diary", t: "✎ DIARY", h: () => `<ul><li>pick your <b>mood</b>, write (the title is optional), and press <b>save note</b>.</li><li>don't know what to write? press <b>✦ prompt</b>.</li><li>you can search, filter by mood, mark notes as <b>★ favorites</b>, and use <b>👁 privacy</b> to blur the text if someone is looking.</li><li><b>export .txt</b> downloads the entire diary as a text file.</li><li>you can lock the diary with a <b>PIN</b> (<b>🔒 diary PIN</b> page).</li></ul>` },
+      { id: "box1", t: "✉ BOX: todo and places", h: () => `<p>the <b>BOX</b> tab has 4 sections: <span class="rm-tag">TODO</span> <span class="rm-tag">PLACES</span> <span class="rm-tag">SITES</span> <span class="rm-tag">RINGTONES</span></p><p><b>TODO</b>: notes and to-dos in the same list. with <b>+</b> you add a task, with date and time if you like. <b>export calendar</b> creates a .ics file to open with Notion Calendar or Google Calendar.</p><p><b>PLACES</b>: maps with spots to visit.</p>` },
+      { id: "suonerie", t: "♪ BOX: ringtones", h: () => `<ol><li>tap <b>CHOOSE AN AUDIO</b> (a video works too).</li><li>drag the highlighted area on the waveform or use the <b>start</b> and <b>duration</b> sliders (29 seconds max).</li><li>tap <b>PREVIEW</b> to listen, then <b>CREATE RINGTONE</b>.</li><li>on iPhone use <b>SAVE TO IPHONE</b> and follow the steps shown (GarageBand → Share → Ringtone).</li></ol><p>you can use audio files you already have (mp3, m4a, wav), voice memos, or a video you shot. if the format isn't supported, use <b>CONVERT AUDIO</b> and try again.</p>` },
+      { id: "install", t: "-> on the home screen", h: installHtml }
     );
     if (SS) {
       P.push(
-        { id: "settings", t: "⚙ impostazioni", h: () => `<p>cambia l'aspetto del sito: <b>tema</b> (classico, notte, contrasto alto), <b>testo grande</b>, <b>meno animazioni</b> e <b>suoni e vibrazione</b>. vale solo su questo dispositivo.</p>`, init: initSettings },
-        { id: "pin", t: "🔒 PIN diario", h: () => `<p>con un PIN il <b>diario</b> si apre solo digitandolo. si richiude quando esci dalla scheda o cambi app.</p><p class="rm-note">è un blocco sullo schermo per tenere lontani gli sguardi curiosi, non una cifratura: non protegge da chi sa smanettare con il browser. se lo dimentichi, il codice d'ingresso del sito lo toglie.</p>`, init: initPin }
+        { id: "settings", t: "⚙ settings", h: () => `<p>change how the site looks: <b>theme</b> (classic, night, high contrast), <b>large text</b>, <b>reduced motion</b>, and <b>sounds and vibration</b>. applies only to this device.</p>`, init: initSettings },
+        { id: "pin", t: "🔒 diary PIN", h: () => `<p>with a PIN, the <b>diary</b> only opens when you type it in. it locks again when you leave the tab or switch apps.</p><p class="rm-note">it's a screen lock to keep prying eyes away, not encryption: it doesn't protect against someone tinkering with the browser. if you forget it, the site's entry code removes it.</p>`, init: initPin }
       );
-      if (SS.contact.any()) P.push({ id: "contact", t: "✉ scrivimi", h: () => `<p>${esc((SS.contact.cfg().intro) || "vuoi dirmi qualcosa? scegli un messaggio o scrivine uno.")}</p>`, init: initContact });
     }
-    P.push({ id: "backup", t: "💾 backup", h: () => `<p>i tuoi dati stanno solo su questo dispositivo. con il backup crei un file da tenere al sicuro (in iCloud, Drive, o mandandotelo): serve se cambi telefono o se il browser cancella i dati.</p><p><b>esporta</b> salva diario, todo, gallerie, brani e foto aggiunti, più le impostazioni e il PIN. <b>importa</b> li rimette (sovrascrive quelli attuali).</p><p class="rm-note">se hai tante foto e mp3 il file può pesare parecchio.</p>`, init: initBackup });
-    if (!unseen && SS && (SITE.changelog || []).length) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
-    P.push({ id: "last", t: "☆ ultime cose", h: () => `<p>nel sito ci sono dei <b>segreti nascosti</b>... prova a toccare tante volte, di fila, le cose in alto vicino al titolo ★</p><p>buon divertimento ♥</p>` });
+    P.push({ id: "backup", t: "💾 backup", h: () => `<p>your data is only on this device. with backup you create a file to keep safe (in iCloud, Drive, or by sending it to yourself): useful if you switch phones or the browser clears data.</p><p><b>export</b> saves your diary, todos, galleries, and added tracks and photos, plus settings and PIN. <b>import</b> restores them (overwriting current ones).</p><p class="rm-note">if you have lots of photos and mp3s the file can get quite large.</p>`, init: initBackup });
+    if (!unseen && SS && (SITE.changelog || []).length) P.push({ id: "news", t: "🆕 what's new", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
+    P.push({ id: "last", t: "☆ final bits", h: () => `<p>there are <b>hidden secrets</b> on the site... try tapping the things up top near the ★ title many times in a row</p><p>have fun ♥</p>` });
     return P;
   }
 
   /* ================= UI ================= */
   let PAGES = [], page = 0;
   const icon = el("button", "rm-icon");
-  icon.type = "button"; icon.setAttribute("aria-label", "Apri read-me.exe");
+  icon.type = "button"; icon.setAttribute("aria-label", "Open read-me.exe");
   const iconImg = el("span", "rm-icon-img", "📄");
   const badge = el("span", "rm-badge"); badge.hidden = true; badge.setAttribute("aria-hidden", "true");
   iconImg.append(badge);
@@ -337,12 +336,12 @@
   head.append(el("span", "rm-title", "◈ READ-ME.EXE"));
   const headBtns = el("div", "rm-head-btns");
   const mkHead = (txt, label) => { const b = el("button", "rm-close", txt); b.type = "button"; b.setAttribute("aria-label", label); return b; };
-  const setBtn = mkHead("⚙", "Impostazioni"), bkBtn = mkHead("💾", "Backup"), closeBtn = mkHead("✕", "Chiudi");
+  const setBtn = mkHead("⚙", "Settings"), bkBtn = mkHead("💾", "Backup"), closeBtn = mkHead("✕", "Close");
   headBtns.append(setBtn, bkBtn, closeBtn); head.append(headBtns);
   const body = el("div", "rm-body"), dots = el("div", "rm-dots"), foot = el("div", "rm-foot");
-  const prev = el("button", "rm-btn", "◀ INDIETRO"); prev.type = "button";
+  const prev = el("button", "rm-btn", "◀ BACK"); prev.type = "button";
   const count = el("span", "rm-count");
-  const next = el("button", "rm-btn rm-next", "AVANTI ▶"); next.type = "button";
+  const next = el("button", "rm-btn rm-next", "NEXT ▶"); next.type = "button";
   foot.append(prev, count, next);
   win.append(head, el("div", "rm-strip"), body, dots, foot); overlay.append(win);
 
@@ -356,18 +355,18 @@
     body.scrollTop = 0;
     count.textContent = `${page + 1}/${PAGES.length}`;
     prev.disabled = page === 0;
-    next.textContent = page === PAGES.length - 1 ? "FINE ✓" : "AVANTI ▶";
+    next.textContent = page === PAGES.length - 1 ? "DONE ✓" : "NEXT ▶";
     [...dots.children].forEach((d, k) => d.classList.toggle("on", k === page));
   }
   const goTo = (id) => { const i = PAGES.findIndex((p) => p.id === id); if (i >= 0) show(i); };
 
-  // mentre il read-me è aperto, nasconde i tasti DAILY MEME e STYLE
+  // while read-me is open, hides the DAILY MEME and STYLE buttons
   document.head.append(el("style", "", "body.rm-open #dmFab,body.rm-open #styleFab,body.rm-open #dailyMemeBtn{display:none!important}"));
 
   function open(id) {
     PAGES = buildPages();
     dots.innerHTML = "";
-    PAGES.forEach((_, i) => { const d = el("button", "rm-dot"); d.type = "button"; d.setAttribute("aria-label", "Pagina " + (i + 1)); d.addEventListener("click", () => show(i)); dots.append(d); });
+    PAGES.forEach((_, i) => { const d = el("button", "rm-dot"); d.type = "button"; d.setAttribute("aria-label", "Page " + (i + 1)); d.addEventListener("click", () => show(i)); dots.append(d); });
     overlay.hidden = false; document.body.classList.add("rm-open");
     if (id) goTo(id); else show(0);
     closeBtn.focus();
@@ -389,16 +388,16 @@
     else if (t !== "INPUT" && t !== "TEXTAREA" && e.key === "ArrowLeft") prev.click();
   });
 
-  // l'icona si nasconde mentre scorri e torna quando ti fermi
+  // the icon hides while scrolling and comes back when you stop
   let awayT;
   window.addEventListener("scroll", () => { icon.classList.add("rm-away"); clearTimeout(awayT); awayT = setTimeout(() => icon.classList.remove("rm-away"), 700); }, { passive: true });
 
   document.body.append(icon, overlay);
   paintBadge();
 
-  // prima volta: si apre da sola dopo codice d'accesso + intro (una volta sola)
+  // first time: opens automatically after access code + intro (only once)
   function autoOpen() {
-    if (window.SSTour) return; // la prima volta parte il tour con le frecce
+    if (window.SSTour) return; // first time the arrow tour starts instead
     if (lsGet(SEEN_KEY) === "1") return;
     let tries = 0;
     const t = setInterval(() => {
