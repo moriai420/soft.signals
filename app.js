@@ -587,6 +587,7 @@ secretCodeInput?.addEventListener("keydown", (e) => {
 
 function openPrefModal() {
   if (!prefModal) return;
+  document.body.classList.add("pref-modal-open");
   const st = { ...DEFAULT_STYLE, ...lsGet(STYLE_KEY, DEFAULT_STYLE) };
   if (prefNameInput) prefNameInput.value = st.ownerName || "";
   if (prefColor1) prefColor1.value = st.primaryColor || DEFAULT_STYLE.primaryColor;
@@ -606,6 +607,7 @@ function openPrefModal() {
 
 function closePrefModal() {
   if (prefModal) prefModal.classList.add("hidden");
+  document.body.classList.remove("pref-modal-open");
 }
 
 openPrefBtn?.addEventListener("click", openPrefModal);

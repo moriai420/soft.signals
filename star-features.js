@@ -1047,6 +1047,15 @@ body.has-footer-gif { padding-bottom: calc(56px + env(safe-area-inset-bottom,0px
 body.has-footer-gif #petGifBox { bottom: calc(70px + env(safe-area-inset-bottom,0px)); }
 body.has-footer-gif .rm-icon  { bottom: calc(70px + env(safe-area-inset-bottom,0px)); }
 body.is-locked #footerGifBar  { display: none!important; }
+body.rm-open #starMenu,
+body.is-locked #starMenu,
+body.pref-modal-open #starMenu {
+  display: none !important;
+}
+
+#prefModal {
+  z-index: 120 !important;
+}
 
 /* vecchio fab style non serve */
 #styleFab { display: none!important; }
