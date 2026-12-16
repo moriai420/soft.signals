@@ -103,10 +103,10 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
   });
 }
 
-
-  // INTRO "BOOT" dopo il codice
-  const lock = $("lockScreen");
-  if (lock)
+// INTRO "BOOT" dopo il codice
+(() => {
+  const lock = document.getElementById("lockScreen");
+  if (lock) {
     new MutationObserver((_, ob) => {
       if (!lock.classList.contains("unlocked")) return;
       ob.disconnect();
@@ -140,11 +140,12 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
       }, 520);
       requestAnimationFrame(() => (o.querySelector(".bar i").style.width = "100%"));
     }).observe(lock, { attributes: true, attributeFilter: ["class"] });
+  }
+})();
 
   // PWA
   if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
     navigator.serviceWorker.register("sw.js").catch(() => {});
-})();
 
 // ==========================================
 // PIN PERSISTENTE + CAMBIO PIN + STILE INIZIALE
