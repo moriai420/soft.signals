@@ -162,6 +162,7 @@ const DEFAULT_STYLE = {
   bgMode: "image",
   bgRef: "",
   showPetGif: true,
+  showGenshin: false,
 };
 
 const lockScreen = document.getElementById("lockScreen");
@@ -232,6 +233,56 @@ function applyPetVisibility(show) {
   const box = document.getElementById("petGifBox");
   if (!box) return;
   box.classList.toggle("pet-hidden", !show);
+}
+
+let genshinScriptRequested = false;
+function ensureGenshinTrackerLoaded() {
+  if (
+    genshinScriptRequested ||
+    document.getElementById("gtRoot") ||
+    window.__MORI_GENSHIN_TRACKER__ ||
+    window.__JULIA_GENSHIN_TRACKER__
+  ) {
+    if (typeof window.syncGenshinTheme === "function") window.syncGenshinTheme();
+    return;
+  }
+  genshinScriptRequested = true;
+  const s = document.createElement("script");
+  s.src = "genshin/genshin.js?v=1";
+  s.onload = () => {
+    if (typeof window.syncGenshinTheme === "function") window.syncGenshinTheme();
+  };
+  s.onerror = () => {
+    genshinScriptRequested = false;
+    const mount = document.getElementById("gt-standalone-mount");
+    if (mount && !mount.children.length) {
+      const p = document.createElement("p");
+      p.className = "helper-text";
+      p.textContent = "missing file: put genshin.js inside the genshin/ folder next to index.html.";
+      mount.appendChild(p);
+    }
+  };
+  document.body.appendChild(s);
+}
+
+function applyGenshinVisibility(show) {
+  const enabled = Boolean(show);
+  const tabBtn = document.getElementById("genshinTabBtn");
+  const panel = document.getElementById("tab-genshin");
+  if (tabBtn) {
+    tabBtn.classList.toggle("genshin-hidden", !enabled);
+    tabBtn.hidden = !enabled;
+  }
+  if (panel) {
+    panel.classList.toggle("genshin-hidden", !enabled);
+    panel.hidden = !enabled;
+    if (!enabled && panel.classList.contains("active")) {
+      document.querySelector('.tab-nav .tab-btn[data-tab="playlist"]')?.click();
+    }
+  }
+  if (enabled && !document.body.classList.contains("is-locked")) {
+    ensureGenshinTrackerLoaded();
+  }
 }
 
 function pushColorsToGameFrames(c1, c2, forceReload) {
@@ -377,6 +428,8 @@ async function applyStyleConfig(styleCfg) {
   document.title = brandText;
   updateDynamicManifest(cfg);
   applyPetVisibility(cfg.showPetGif !== false);
+  applyGenshinVisibility(cfg.showGenshin === true);
+  if (typeof window.syncGenshinTheme === "function") window.syncGenshinTheme();
   pushColorsToGameFrames(c1 || DEFAULT_STYLE.primaryColor, c2 || DEFAULT_STYLE.secondaryColor, false);
 
   if (cfg.bgMode === "color" && c1 && c2) {
@@ -480,6 +533,8 @@ function applyUnlockedState() {
     lockScreen.classList.add("unlocked");
     lockScreen.style.display = "none";
   }
+  const st = { ...DEFAULT_STYLE, ...lsGet(STYLE_KEY, DEFAULT_STYLE) };
+  if (st.showGenshin === true) applyGenshinVisibility(true);
 }
 
 function syncLockScreenMode() {
@@ -559,6 +614,7 @@ saveSetupBtn?.addEventListener("click", async () => {
       bgMode,
       bgRef,
       showPetGif: true,
+      showGenshin: Boolean(currentStyle.showGenshin),
     };
 
     const savedStyleOk = lsSet(STYLE_KEY, nextStyle);
@@ -596,6 +652,8 @@ function openPrefModal() {
   if (prefBgFileInput) prefBgFileInput.value = "";
   const showPet = document.getElementById("prefShowPetGif");
   if (showPet) showPet.checked = st.showPetGif !== false;
+  const showGenshin = document.getElementById("prefShowGenshin");
+  if (showGenshin) showGenshin.checked = st.showGenshin === true;
   if (curPinChangeInput) curPinChangeInput.value = "";
   if (newPinChangeInput) newPinChangeInput.value = "";
   if (confirmPinChangeInput) confirmPinChangeInput.value = "";
@@ -628,6 +686,7 @@ saveStylePrefBtn?.addEventListener("click", async () => {
   }
 
   const showPetEl = document.getElementById("prefShowPetGif");
+  const showGenshinEl = document.getElementById("prefShowGenshin");
   const updated = {
     ownerName: (prefNameInput?.value || "").trim(),
     primaryColor: prefColor1?.value || DEFAULT_STYLE.primaryColor,
@@ -635,6 +694,7 @@ saveStylePrefBtn?.addEventListener("click", async () => {
     bgMode,
     bgRef,
     showPetGif: showPetEl ? !!showPetEl.checked : true,
+    showGenshin: showGenshinEl ? !!showGenshinEl.checked : false,
   };
 
   lsSet(STYLE_KEY, updated);
@@ -642,6 +702,14 @@ saveStylePrefBtn?.addEventListener("click", async () => {
   pushColorsToGameFrames(updated.primaryColor, updated.secondaryColor, true);
   if (prefBgFileInput) prefBgFileInput.value = "";
   flash(prefMsg, "style saved ✓");
+});
+
+document.getElementById("prefShowGenshin")?.addEventListener("change", (e) => {
+  const enabled = Boolean(e.target.checked);
+  const prev = { ...DEFAULT_STYLE, ...lsGet(STYLE_KEY, DEFAULT_STYLE) };
+  lsSet(STYLE_KEY, { ...prev, showGenshin: enabled });
+  applyGenshinVisibility(enabled);
+  flash(prefMsg, enabled ? "genshin tracker enabled ✓" : "genshin tracker hidden ✓");
 });
 
 changePinBtn?.addEventListener("click", async () => {
@@ -746,6 +814,7 @@ resetPinBtn?.addEventListener("click", async () => {
     arcade: "ARCADE.ROM",
     diary: "DIARY.LOG",
     box: "TOOLBOX.DIR",
+    genshin: "GENSHIN.EXE",
   };
 
   if (!tabButtons.length || !panels.length) return;
@@ -773,7 +842,14 @@ resetPinBtn?.addEventListener("click", async () => {
     btn.addEventListener("click", (e) => {
       e.preventDefault();
       const targetTab = btn.getAttribute("data-tab");
+      if (targetTab === "genshin" && btn.classList.contains("active")) {
+        if (typeof window.resetGenshinTracker === "function") window.resetGenshinTracker();
+        return;
+      }
       activateTab(targetTab);
+      if (targetTab === "genshin" && typeof window.syncGenshinTheme === "function") {
+        window.syncGenshinTheme();
+      }
     });
   });
 

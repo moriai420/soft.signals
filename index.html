@@ -43,6 +43,56 @@
         background: var(--green) !important;
         color: #fff !important;
       }
+      #genshinTabBtn.genshin-hidden,
+      #tab-genshin.genshin-hidden {
+        display: none !important;
+      }
+      #gt-standalone-mount {
+        container-type: inline-size;
+        min-width: 0;
+      }
+      @container (max-width: 820px) {
+        #tab-genshin .gt-radar-layout,
+        #tab-genshin .gt-detail-cols {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
+        #tab-genshin .gt-compact-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        }
+      }
+      @container (max-width: 680px) {
+        #tab-genshin .gt-showcase-grid,
+        #tab-genshin .gt-detail-cols-wpn {
+          grid-template-columns: minmax(0, 1fr) !important;
+          grid-template-rows: auto !important;
+        }
+        #tab-genshin .gt-showcase-head,
+        #tab-genshin .gt-showcase-art,
+        #tab-genshin .gt-showcase-stats,
+        #tab-genshin .gt-showcase-wpn-head,
+        #tab-genshin .gt-showcase-wpn-art,
+        #tab-genshin .gt-showcase-wpn-body {
+          grid-column: span 1 !important;
+          grid-row: auto !important;
+        }
+        #tab-genshin .gt-arts-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+      }
+      @container (max-width: 560px) {
+        #tab-genshin .gt-arts-grid,
+        #tab-genshin .gt-stats-edit-grid,
+        #tab-genshin .gt-owners-assign,
+        #tab-genshin .gt-weapon-card {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
+      }
+      @container (max-width: 460px) {
+        #tab-genshin .gt-compact-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+        }
+      }
     </style>
 
   </head>
@@ -220,6 +270,10 @@
             <input type="checkbox" id="prefShowPetGif" checked style="width: 18px; height: 18px; accent-color: var(--pink)" />
             show GIF widget bottom-right
           </label>
+          <label class="helper-text" style="margin: 0; display: flex; align-items: center; gap: 8px">
+            <input type="checkbox" id="prefShowGenshin" style="width: 18px; height: 18px; accent-color: var(--pink)" />
+            enable Genshin Tracker tab
+          </label>
           <button type="button" id="saveStylePrefBtn" class="retro-btn green-accent">SAVE STYLE</button>
 
           <hr class="box-sep" />
@@ -303,6 +357,7 @@
         <button class="tab-btn" data-tab="arcade" role="tab">GAMES</button>
         <button class="tab-btn" data-tab="diary" role="tab">DIARY</button>
         <button class="tab-btn" data-tab="box" role="tab">BOX</button>
+        <button class="tab-btn genshin-hidden" data-tab="genshin" id="genshinTabBtn" role="tab" hidden>GENSHIN</button>
       </nav>
 
       <!-- Main Content Windows -->
@@ -801,6 +856,17 @@
                 </ol>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- 7. GENSHIN TRACKER (attivo solo se spuntato in Settings) -->
+        <section id="tab-genshin" class="panel genshin-hidden" hidden>
+          <div class="window-header">
+            <span class="win-title">✧ GENSHIN_TRACKER.EXE</span>
+            <span class="win-tag">TRACKER</span>
+          </div>
+          <div class="panel-body">
+            <div id="gt-standalone-mount"></div>
           </div>
         </section>
 
@@ -1639,7 +1705,7 @@
     <script src="extras/extras.js?v=7"></script>
     <script src="readme/readme.js?v=9"></script>
     <script src="aura/diario-foto.js"></script>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
     <script src="aura/star-features.js?v=17"></script>
     <script src="aura/suonerie.js"></script>
     <script src="aura/tutorial.js?v=2"></script>

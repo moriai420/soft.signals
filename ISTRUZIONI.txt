@@ -1,0 +1,22 @@
+SOFT.SIGNAL + GENSHIN TRACKER (OPZIONALE DA SETTINGS)
+=====================================================
+
+Come installarlo nel tuo sito:
+1. Sostituisci i file "index.html" e "app.js" nella cartella principale
+   del tuo sito (lascia intatti tutti gli altri file, CSS, assets e aura/).
+2. Copia la cartella "genshin/" (con dentro "genshin.js") accanto a
+   "index.html", così il percorso finale è:  genshin/genshin.js
+3. Ricarica il sito (se lo hai aperto come app/PWA sul telefono, chiudila
+   e riaprila), inserisci il tuo PIN e premi la rotellina ⚙ in alto a destra.
+4. Spunta "enable Genshin Tracker tab": la scheda GENSHIN comparirà subito
+   nella barra in alto (e se togli la spunta sparisce di nuovo).
+
+Note utili:
+- Di default la scheda è nascosta: chi usa il sito senza spuntarla non
+  la vede e il file genshin.js non viene nemmeno caricato.
+- Il tracker si apre solo dopo aver sbloccato il sito con il PIN e prende
+  automaticamente i colori primari scelti in Settings.
+- Ogni dispositivo/persona salva i propri personaggi in locale nella
+  propria memoria del browser (compatibile con esporta/importa JSON).
+- Se clicchi di nuovo sulla scheda GENSHIN mentre hai un personaggio o
+  un'arma aperta, torni direttamente alla galleria.
