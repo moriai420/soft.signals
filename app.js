@@ -240,8 +240,7 @@ function ensureGenshinTrackerLoaded() {
   if (
     genshinScriptRequested ||
     document.getElementById("gtRoot") ||
-    window.__MORI_GENSHIN_TRACKER__ ||
-    window.__JULIA_GENSHIN_TRACKER__
+    window.__SOFT_GENSHIN_TRACKER__ 
   ) {
     if (typeof window.syncGenshinTheme === "function") window.syncGenshinTheme();
     return;

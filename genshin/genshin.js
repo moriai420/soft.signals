@@ -1,9 +1,9 @@
-// genshin.js — genshin tracker di mori (tutto manuale, salvato in localStorage, zero dipendenze).
+// genshin.js — genshin tracker di soft (tutto manuale, salvato in localStorage, zero dipendenze).
 // va caricato da genshin/index.html (o in una pagina con #gt-standalone-mount).
 (() => {
   "use strict";
-  if (window.__MORI_GENSHIN_TRACKER__) return;
-  window.__MORI_GENSHIN_TRACKER__ = true;
+  if (window.__SOFT_GENSHIN_TRACKER__) return;
+  window.__SOFT_GENSHIN_TRACKER__ = true;
 
   const STORAGE_KEY = "genshin_tracker_v1";
   const EXPORT_PREFIX = "genshin-tracker-";
