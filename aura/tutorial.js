@@ -16,6 +16,7 @@
     { s: '[data-star="countdown"]', menu: true, t: "countdown", d: "how many days left until birthdays, trips, and events, even with a photo." },
     { s: '[data-star="style"]', menu: true, t: "items wishlist", d: "your list of things you wish for: with + you add one." },
     { s: "#openPrefBtn", t: "settings", d: "name, colors, wallpaper, PIN, and backup: you change everything from here." },
+    { s: "label:has(> #prefShowGenshin)", pref: true, t: "genshin tracker", d: "in settings, tick this box and press SAVE STYLE: the GENSHIN tab appears." },
     { s: ".signal-strip .lcd-screen", t: "channel", d: "shows the open section and the song: tap it to play or pause." },
     { s: '.tab-btn[data-tab="home"]', tab: "home", t: "home", d: "your letter and daily things." },
     { s: "#playPauseBtn", tab: "playlist", t: "mp3 player", d: "play and pause; on the sides you skip to the previous or next track." },
@@ -59,7 +60,11 @@
     if (box) $(`[data-box="${box}"]`)?.click();
   };
   const menu = (open) => { const m = $("#starMenuPanel"); if (m) m.hidden = !open; };
-  const prepare = (step) => { openTab(step.tab, step.box); menu(!!step.menu); };
+  const prefs = (open) => {
+    const m = $("#prefModal");
+    if (m && m.classList.contains("hidden") === open) $(open ? "#openPrefBtn" : "#closePrefModalBtn")?.click();
+  };
+  const prepare = (step) => { openTab(step.tab, step.box); menu(!!step.menu); prefs(!!step.pref); };
 
   function paint(dir = 1) {
     // skip steps that do not exist on this site
@@ -125,6 +130,7 @@
   function end() {
     set("1");
     menu(false);
+    prefs(false);
     openTab(startTab);
     document.removeEventListener("keydown", key);
     removeEventListener("resize", resize);
