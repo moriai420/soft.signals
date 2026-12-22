@@ -1,9 +1,44 @@
 // DIARIO // foto nelle note: scelta, riduzione automatica, anteprima, galleria nelle note, zoom al tocco.
 (() => {
-  const MAX_FOTO = 4;                 // foto per nota
-  const MAX_LATO = 1000;              // px del lato lungo dopo la riduzione
-  const MAX_FOTO_CHARS = 180000;      // peso massimo di una foto (circa 130 KB)
-  const MAX_NOTA_CHARS = 800000;      // peso massimo di tutte le foto di una nota
+  const MAX_LATO = 1600;              // px del lato lungo dopo la riduzione
+  const DIARY = "nfc_private_diary_v1";
+
+  // archivio foto in IndexedDB: nelle note resta solo il riferimento "idb:..."
+  const DB = "soft_signal_blobs_v1";
+  let dbp;
+  const apri = () => (dbp ||= new Promise((ok, ko) => {
+    const r = indexedDB.open(DB);
+    r.onupgradeneeded = () => r.result.createObjectStore("blobs");
+    r.onsuccess = () => {
+      r.result.onversionchange = () => { r.result.close(); dbp = null; };
+      ok(r.result);
+    };
+    r.onerror = () => ko(r.error);
+  }));
+  const tx = async (mode, fn) => {
+    const db = await apri();
+    return new Promise((ok, ko) => {
+      const t = db.transaction("blobs", mode), r = fn(t.objectStore("blobs"));
+      t.oncomplete = () => ok(r.result);
+      t.onerror = t.onabort = () => ko(t.error);
+    });
+  };
+  const metti = async (blob) => {
+    const k = `dy_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    await tx("readwrite", (s) => s.put(blob, k));
+    navigator.storage?.persist?.();
+    return "idb:" + k;
+  };
+  const urls = new Map();
+  const mostra = async (img, ref) => {
+    if (!ref.startsWith("idb:")) { img.src = ref; return; }
+    if (!urls.has(ref)) {
+      const blob = await tx("readonly", (s) => s.get(ref.slice(4)));
+      if (!blob) return;
+      urls.set(ref, URL.createObjectURL(blob));
+    }
+    img.src = urls.get(ref);
+  };
   let foto = [];
 
   const st = document.createElement("style");
@@ -49,28 +84,20 @@
     actions.parentNode.insertBefore(box, actions);
   }
 
-  const size = (arr) => arr.reduce((a, s) => a + s.length, 0);
-
   function comprimi(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         URL.revokeObjectURL(url);
-        let lato = MAX_LATO, q = 0.72, out = "";
-        for (let i = 0; i < 8; i++) {
-          const k = Math.min(1, lato / Math.max(img.naturalWidth, img.naturalHeight));
-          const c = document.createElement("canvas");
-          c.width = Math.max(1, Math.round(img.naturalWidth * k));
-          c.height = Math.max(1, Math.round(img.naturalHeight * k));
-          const g = c.getContext("2d");
-          g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-          g.drawImage(img, 0, 0, c.width, c.height);
-          out = c.toDataURL("image/jpeg", q);
-          if (out.length <= MAX_FOTO_CHARS) break;
-          if (q > 0.45) q -= 0.09; else lato = Math.round(lato * 0.8);
-        }
-        resolve(out);
+        const k = Math.min(1, MAX_LATO / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error("resize failed"))), "image/jpeg", 0.82);
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable image")); };
       img.src = url;
@@ -81,7 +108,7 @@
     preview.innerHTML = "";
     foto.forEach((src, i) => {
       const t = document.createElement("div"); t.className = "dy-thumb";
-      const im = document.createElement("img"); im.src = src; im.alt = "";
+      const im = document.createElement("img"); im.alt = ""; mostra(im, src);
       const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "remove photo");
       x.addEventListener("click", () => { foto.splice(i, 1); disegnaAnteprima(); });
       t.append(im, x); preview.appendChild(t);
@@ -92,12 +119,8 @@
     const files = Array.from(input.files || []);
     input.value = "";
     for (const f of files) {
-      if (foto.length >= MAX_FOTO) { alert(`Maximum ${MAX_FOTO} photos per note.`); break; }
-      try {
-        const d = await comprimi(f);
-        if (size(foto) + d.length > MAX_NOTA_CHARS) { alert("These photos are too large for one note: remove one."); break; }
-        foto.push(d);
-      } catch { alert("Can't read this photo."); }
+      try { foto.push(await metti(await comprimi(f))); }
+      catch { alert("Can't save this photo."); }
     }
     disegnaAnteprima();
   });
@@ -111,11 +134,26 @@
     const g = document.createElement("div");
     g.className = "dy-gallery" + (arr.length === 1 ? " uno" : "");
     arr.forEach((src) => {
-      const im = document.createElement("img"); im.src = src; im.alt = "note photo"; im.loading = "lazy";
-      im.addEventListener("click", (ev) => { ev.stopPropagation(); if (card.classList.contains("dy-blurred") && !card.classList.contains("dy-revealed")) return; zoom(src); });
+      const im = document.createElement("img"); im.alt = "note photo"; im.loading = "lazy"; mostra(im, src);
+      im.addEventListener("click", (ev) => { ev.stopPropagation(); if (card.classList.contains("dy-blurred") && !card.classList.contains("dy-revealed")) return; zoom(im.src); });
       g.appendChild(im);
     });
     const body = card.querySelector(".dy-body");
     if (body && body.nextSibling) card.insertBefore(g, body.nextSibling); else card.appendChild(g);
   };
+
+  // sposta in IndexedDB le foto già salvate nelle vecchie note
+  window.addEventListener("load", async () => {
+    try {
+      const nuove = new Map();
+      for (const n of JSON.parse(localStorage.getItem(DIARY) || "[]"))
+        for (const s of n.photos || [])
+          if (s.startsWith("data:") && !nuove.has(s))
+            nuove.set(s, await metti(await (await fetch(s)).blob()));
+      if (!nuove.size) return;
+      const ora = JSON.parse(localStorage.getItem(DIARY) || "[]");
+      ora.forEach((n) => { if (n.photos) n.photos = n.photos.map((s) => nuove.get(s) || s); });
+      localStorage.setItem(DIARY, JSON.stringify(ora));
+    } catch (e) { console.warn("foto diario non spostate", e); }
+  });
 })();
