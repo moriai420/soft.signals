@@ -115,18 +115,21 @@
   }
 
   // ── Footer gif (invariato) ─────────────────────────────────────────────────
+  // Niente striscia in fondo: la GIF salvata nel vecchio campo "banner" passa nel riquadro
   function applyFooterGif() {
-    const st  = lsGet(K.style, {}) || {};
     const bar = document.getElementById("footerGifBar");
-    const img = document.getElementById("footerGifImg");
-    if (!bar || !img) return;
-    const url  = String(st.footerGifUrl || "").trim();
-    const show = st.showFooterGif !== false && !!url;
-    if (!show) { bar.hidden=true; img.removeAttribute("src"); document.body.classList.remove("has-footer-gif"); return; }
-    img.onload  = () => { bar.hidden=false; document.body.classList.add("has-footer-gif"); };
-    img.onerror = () => { bar.hidden=true;  document.body.classList.remove("has-footer-gif"); };
-    if (img.getAttribute("src") !== url) img.src = url;
-    else { bar.hidden=false; document.body.classList.add("has-footer-gif"); }
+    if (bar) bar.hidden = true;
+    document.body.classList.remove("has-footer-gif");
+    const st  = lsGet(K.style, {}) || {};
+    const url = String(st.footerGifUrl || "").trim();
+    const img = document.getElementById("petGifImg");
+    if (!url || st.showFooterGif === false || !img) return;
+    try { localStorage.setItem("soft_signal_pet_gif_url_v1", url); } catch {}
+    const ph = document.getElementById("petGifPlaceholder");
+    img.onload = () => { img.hidden = false; if (ph) ph.hidden = true; };
+    img.src = url;
+    delete st.footerGifUrl;
+    lsSet(K.style, st);
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -741,6 +744,7 @@
 
   // ── Footer gif settings ───────────────────────────────────────────────────
   function injectFooterGifSettings() {
+    return; // la GIF si cambia col tasto ✎ sul riquadro
     const pet=document.getElementById("prefShowPetGif"); if(!pet||document.getElementById("prefShowFooterGif")) return;
     const row=pet.closest("label")||pet.parentElement; if(!row||!row.parentNode) return;
     const wrap=document.createElement("div"); wrap.style.cssText="display:flex;flex-direction:column;gap:6px;margin-top:6px";

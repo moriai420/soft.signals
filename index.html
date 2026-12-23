@@ -268,12 +268,21 @@
           <input type="file" id="prefBgFileInput" accept="image/*" class="retro-select" />
           <label class="helper-text" style="margin: 0; display: flex; align-items: center; gap: 8px">
             <input type="checkbox" id="prefShowPetGif" checked style="width: 18px; height: 18px; accent-color: var(--pink)" />
-            show GIF widget bottom-right
+            show GIF widget
           </label>
           <label class="helper-text" style="margin: 0; display: flex; align-items: center; gap: 8px">
             <input type="checkbox" id="prefShowGenshin" style="width: 18px; height: 18px; accent-color: var(--pink)" />
             enable Genshin Tracker tab
           </label>
+          <label class="helper-text" style="margin: 0"
+            >GIF (link or file path):
+            <input type="text" id="petGifUrlInput" class="retro-select" placeholder="https://.../cat.gif" style="width: 100%; margin-top: 4px" />
+          </label>
+          <div style="display: flex; gap: 8px">
+            <button type="button" id="petGifSaveBtn" class="retro-btn green-accent">SAVE GIF</button>
+            <button type="button" id="petGifClearBtn" class="retro-btn small-btn">DELETE</button>
+          </div>
+          <p id="petGifMsg" class="form-msg" role="status"></p>
           <button type="button" id="saveStylePrefBtn" class="retro-btn green-accent">SAVE STYLE</button>
 
           <hr class="box-sep" />
@@ -1130,29 +1139,9 @@
       <div id="petGifStage">
         <img id="petGifImg" src="" alt="GIF pet" hidden />
         <span id="petGifPlaceholder">🐾<br />GIF URL</span>
-        <button type="button" id="petGifEditBtn" title="Imposta URL GIF" aria-label="Imposta URL GIF">✎</button>
       </div>
     </div>
 
-    <div id="petGifModal" role="dialog" aria-modal="true" aria-label="Imposta URL GIF">
-      <div id="petGifModalCard">
-        <div id="petGifModalBar">
-          <span>🐾 GIF_URL.CFG</span>
-          <button type="button" id="petGifCloseBtn" class="retro-btn small-btn pink-accent">✕</button>
-        </div>
-        <div id="petGifModalBody">
-          <label class="helper-text" for="petGifUrlInput" style="margin: 0"
-            >paste here link for GIF (ex. .gif):</label
-          >
-          <input type="url" id="petGifUrlInput" class="retro-select" placeholder="https://.../cat.gif" />
-          <div class="diary-actions">
-            <button type="button" id="petGifSaveBtn" class="retro-btn green-accent">SAVE GIF</button>
-            <button type="button" id="petGifClearBtn" class="retro-btn small-btn">DELETE</button>
-          </div>
-          <p id="petGifMsg" class="form-msg" role="status"></p>
-        </div>
-      </div>
-    </div>
 
     <script>
       (() => {
@@ -1217,15 +1206,15 @@
 
         saveBtn?.addEventListener("click", () => {
           const val = (inputEl?.value || "").trim();
-          if (!val || !/^https?:\/\//i.test(val)) {
-            if (msgEl) msgEl.textContent = "enter a valid URL like http:// or https://";
+          if (!val) {
+            if (msgEl) msgEl.textContent = "paste a link or a file path first";
             return;
           }
           try {
             localStorage.setItem(GIF_URL_KEY, val);
           } catch {}
           applyGifUrl(val);
-          closeModal();
+          if (msgEl) msgEl.textContent = "GIF saved ✓";
         });
 
         clearBtn?.addEventListener("click", () => {
@@ -1234,12 +1223,13 @@
           } catch {}
           if (inputEl) inputEl.value = "";
           applyGifUrl("");
-          closeModal();
+          if (msgEl) msgEl.textContent = "GIF removed";
         });
 
         try {
           const initial = localStorage.getItem(GIF_URL_KEY) || "";
           if (initial) applyGifUrl(initial);
+          if (inputEl) inputEl.value = initial;
         } catch {}
       })();
     </script>
@@ -1749,10 +1739,21 @@
     <script src="readme/readme.js?v=10"></script>
     <script src="aura/diario-foto.js?v=2"></script>
     <script src="app.js?v=5"></script>
-    <script src="aura/star-features.js?v=17"></script>
+    <script src="aura/star-features.js?v=18"></script>
     <script src="aura/suonerie.js"></script>
     <script src="aura/tutorial.js?v=3"></script>
     <script src="aura/wishlist.js?v=3"></script>
     <script src="aura/backup.js"></script>
-  </body>
+      <style id="pet-gif-mori">
+      /* stesso stile del riquadro GIF del sito di Mori */
+      #petGifBox { top: max(12px, env(safe-area-inset-top, 0px)); bottom: auto; right: 12px; width: 84px;
+        border-radius: 20px; padding: 8px 6px 6px; background: linear-gradient(var(--panel-bg), var(--shell-bg)); }
+      #petGifBox::before { content: ""; position: absolute; top: 3px; left: 50%; width: 16px; height: 6px; margin-left: -8px;
+        border-radius: 4px; background: var(--panel-dark); border: 1px solid var(--border-dark); }
+      #petGifStage { margin-top: 6px; border-radius: 14px; border: 2px solid var(--border-dark); }
+      @media (max-width: 600px) {
+        #petGifBox { top: max(10px, env(safe-area-inset-top, 0px)); bottom: auto; right: 10px; width: 72px; }
+      }
+    </style>
+</body>
 </html>
