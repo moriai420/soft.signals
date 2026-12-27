@@ -2241,3 +2241,33 @@ body.is-locked #starMenu { display: none !important; }
 }
 @keyframes arcadeBlink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.28; } }
 .arcade-blink { animation: arcadeBlink 0.9s steps(2, start) infinite; }
+
+/* ===== FIX TELEFONO: mood dentro il riquadro, note più piccole ===== */
+body .mood-row { min-width: 0; max-width: 100%; }
+body .mood-row #diaryMood {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 600px) {
+  body .diary-form, body .dy-compose { min-width: 0; }
+  body .diary-form input, body .diary-form textarea,
+  body .dy-compose input, body .dy-compose textarea { max-width: 100%; box-sizing: border-box; }
+
+  body .diary-note.dy-note { padding: 6px 8px !important; }
+  body .dy-note .dy-title { font-size: 12px !important; margin: 1px 0 2px !important; }
+  body .dy-note .dy-body { font-size: 11px !important; line-height: 1.4 !important; }
+  body .dy-note .dy-time, body .dy-note .dy-mood,
+  body .dy-note .dy-tag, body .dy-note .dy-foot { font-size: 9px !important; }
+  body .dy-note .dy-foot { margin-top: 4px !important; }
+  body .dy-note .dy-link, body .dy-note .delete-note-btn {
+    font-size: 9px !important;
+    padding: 3px 7px !important;
+    min-height: 0 !important;
+  }
+  body .dy-note img { max-height: 110px !important; width: auto; max-width: 100%; object-fit: cover; }
+}
